@@ -1,0 +1,65 @@
+name: Update UK Lotto Results
+
+on:
+  schedule:
+    - cron: '30 21 * * 3,6' # Wed & Sat at 21:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch and parse Lotto XML
+        run: |
+          python3 - << 'EOF'
+          import json, urllib.request, xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+
+          url = "https://www.national-lottery.co.uk/results/lotto/draw-history/xml"
+          req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              root = ET.fromstring(resp.read())
+
+          draws = []
+          for game in root.findall(".//{*}game") or root.findall(".//game"):
+              draw_date = game.findtext("{*}draw-date") or game.findtext("draw-date")
+              draw_num = game.findtext("{*}draw-number") or game.findtext("draw-number")
+              rounds = []
+
+              ball_sets = game.findall(".//{*}balls") or game.findall(".//balls")
+              for idx, bset in enumerate(ball_sets, start=1):
+                  nums = [int(n.text) for n in bset.findall("{*}number") or bset.findall("number") if n.text]
+                  bonus_el = bset.find("{*}bonus-ball")
+                  if bonus_el is None:
+                      bonus_el = bset.find("bonus-ball")
+                  bonus = int(bonus_el.text) if bonus_el is not None and bonus_el.text else None
+                  if len(nums) == 6:
+                      rounds.append({"round": idx, "main": nums, "bonus": bonus})
+
+              if draw_date and rounds:
+                  draws.append({
+                      "drawNumber": int(draw_num) if draw_num and draw_num.isdigit() else None,
+                      "date": draw_date,
+                      "rounds": rounds
+                  })
+
+          out = {
+              "updatedAt": datetime.now(timezone.utc).isoformat(),
+              "draws": draws[:60]
+          }
+          with open("results.json", "w") as f:
+              json.dump(out, f, indent=2)
+          print(f"Saved {len(out['draws'])} draws.")
+          EOF
+
+      - name: Commit results.json if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add results.json
+          git diff --cached --quiet || (git commit -m "Update Lotto results" && git push)
