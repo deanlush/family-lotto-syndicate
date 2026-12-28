@@ -1,0 +1,37 @@
+{
+  "syndicateName": "Family Lotto Syndicate",
+  "costPerLine": 2,
+  "members": [
+    "Person A",
+    "Person B",
+    "Person C"
+  ],
+  "lines": [
+    {
+      "id": "line-1",
+      "label": "Line 1",
+      "main": [
+        3,
+        14,
+        21,
+        33,
+        42,
+        55
+      ],
+      "activeFrom": "2026-06-07"
+    },
+    {
+      "id": "line-2",
+      "label": "Line 2",
+      "main": [
+        6,
+        14,
+        20,
+        31,
+        48,
+        52
+      ],
+      "activeFrom": "2026-06-07"
+    }
+  ]
+}
