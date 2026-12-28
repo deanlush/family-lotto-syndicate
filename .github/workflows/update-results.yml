@@ -12,7 +12,7 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Fetch and parse Lotto XML
         run: |
@@ -21,9 +21,18 @@ jobs:
           from datetime import datetime, timezone
 
           url = "https://www.national-lottery.co.uk/results/lotto/draw-history/xml"
-          req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-          with urllib.request.urlopen(req, timeout=20) as resp:
-              root = ET.fromstring(resp.read())
+          req = urllib.request.Request(
+              url,
+              headers={
+                  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                  "Accept": "application/xml,text/xml,*/*;q=0.8",
+              },
+          )
+          with urllib.request.urlopen(req, timeout=25) as resp:
+              raw = resp.read()
+              print(f"HTTP {resp.status}, bytes={len(raw)}")
+              print("Preview:", raw[:300].decode("utf-8", errors="replace"))
+              root = ET.fromstring(raw)
 
           draws = []
           for game in root.findall(".//{*}game") or root.findall(".//game"):
@@ -33,7 +42,7 @@ jobs:
 
               ball_sets = game.findall(".//{*}balls") or game.findall(".//balls")
               for idx, bset in enumerate(ball_sets, start=1):
-                  nums = [int(n.text) for n in bset.findall("{*}number") or bset.findall("number") if n.text]
+                  nums = [int(n.text) for n in (bset.findall("{*}number") or bset.findall("number")) if n.text]
                   bonus_el = bset.find("{*}bonus-ball")
                   if bonus_el is None:
                       bonus_el = bset.find("bonus-ball")
@@ -45,12 +54,15 @@ jobs:
                   draws.append({
                       "drawNumber": int(draw_num) if draw_num and draw_num.isdigit() else None,
                       "date": draw_date,
-                      "rounds": rounds
+                      "rounds": rounds,
                   })
+
+          if not draws:
+              raise RuntimeError("Parsed 0 draws from XML — check tag names in Preview above.")
 
           out = {
               "updatedAt": datetime.now(timezone.utc).isoformat(),
-              "draws": draws[:60]
+              "draws": draws[:60],
           }
           with open("results.json", "w") as f:
               json.dump(out, f, indent=2)
@@ -63,3 +75,4 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add results.json
           git diff --cached --quiet || (git commit -m "Update Lotto results" && git push)
+ 
