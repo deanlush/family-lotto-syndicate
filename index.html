@@ -8,7 +8,7 @@
     :root {
       --bg: #0f172a; --card: #1e293b; --border: #334155;
       --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
-      --hit: #22c55e; --bonus: #f59e0b;
+      --hit: #22c55e; --bonus: #f59e0b; --danger: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
@@ -19,12 +19,29 @@
     header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
     .header-meta { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
     h1 { margin: 0; font-size: 1.5rem; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.1rem; }
     .meta { color: var(--muted); font-size: 0.875rem; }
+
+    /* Tabs menu */
+    .tabs {
+      display: flex; gap: 0.5rem; margin-bottom: 1rem;
+      background: var(--card); padding: 0.35rem; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1; background: transparent; color: var(--muted); border: none;
+      border-radius: 8px; padding: 0.6rem 1rem; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #0f172a; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
     .card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 12px; padding: 1rem; margin-bottom: 1rem;
     }
     .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; }
+    label.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: var(--muted); }
     select, input, button {
       background: var(--bg); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.95rem;
@@ -36,6 +53,13 @@
       font-size: 0.85rem; padding: 0.4rem 0.7rem; font-weight: 500;
     }
     button.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    button.btn-danger {
+      background: transparent; color: #fca5a5; border: 1px solid #7f1d1d;
+      font-size: 0.8rem; padding: 0.3rem 0.6rem; font-weight: 500;
+    }
+    button.btn-danger:hover { background: rgba(239, 68, 68, 0.15); }
+    button.btn-sm { font-size: 0.8rem; padding: 0.3rem 0.6rem; }
+
     .balls { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.4rem; }
     .ball {
       width: 2rem; height: 2rem; border-radius: 999px; display: inline-flex;
@@ -44,13 +68,28 @@
     }
     .ball.hit { background: var(--hit); color: #052e16; }
     .ball.bonus { background: var(--bonus); color: #451a03; }
-    .line-row { border-top: 1px solid var(--border); padding-top: 0.75rem; margin-top: 0.75rem; }
-    .line-row:first-child { border-top: none; padding-top: 0; margin-top: 0; }
-    .row-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+
+    .line-row, .player-row {
+      border-top: 1px solid var(--border); padding-top: 0.75rem; margin-top: 0.75rem;
+    }
+    .line-row:first-child, .player-row:first-child {
+      border-top: none; padding-top: 0; margin-top: 0;
+    }
+    .row-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .row-actions { display: flex; gap: 0.4rem; align-items: center; }
     .prize { font-weight: 700; color: var(--hit); }
     .round-box { margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted); }
     .note { font-size: 0.8rem; color: var(--muted); margin-top: 1rem; }
-    .error { color: #fca5a5; }
+    .error { color: #fca5a5; font-size: 0.85rem; }
+    .success { color: #86efac; font-size: 0.85rem; }
+    .badge {
+      font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 999px;
+      background: #0c4a6e; color: #bae6fd; font-weight: 600;
+    }
+    .sync-bar {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+      margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border);
+    }
   </style>
 </head>
 <body>
@@ -65,29 +104,92 @@
       </div>
     </header>
 
-    <div class="card">
-      <div class="controls">
-        <label for="draw-select">Draw:</label>
-        <select id="draw-select"></select>
-        <span id="draw-total" class="prize"></span>
-      </div>
-      <div id="draw-numbers" style="margin-top:0.75rem;"></div>
-    </div>
+    <nav class="tabs" role="tablist" aria-label="Main menu">
+      <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="results">Results</button>
+      <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="players">Players</button>
+    </nav>
 
-    <div class="card">
-      <h2 style="margin:0 0 0.5rem; font-size:1.1rem;">Syndicate Lines</h2>
-      <div id="results-list"></div>
-    </div>
-
-    <details class="card">
-      <summary style="cursor:pointer; font-weight:600;">Manual Draw Check (Fallback)</summary>
-      <div class="controls" style="margin-top:0.75rem;">
-        <input id="manual-main" placeholder="6 main nums (e.g. 21 23 24 32 40 46)" style="flex:1; min-width:220px;" />
-        <input id="manual-bonus" placeholder="Bonus" style="width:80px;" />
-        <button id="manual-btn">Check</button>
+    <!-- RESULTS TAB -->
+    <section id="tab-results" class="tab-panel active" role="tabpanel">
+      <div class="card">
+        <div class="controls">
+          <label for="draw-select">Draw:</label>
+          <select id="draw-select"></select>
+          <span id="draw-count" class="meta"></span>
+          <span id="draw-total" class="prize" style="margin-left:auto;"></span>
+        </div>
+        <div id="draw-numbers" style="margin-top:0.75rem;"></div>
       </div>
-      <div id="manual-error" class="error" style="margin-top:0.5rem;"></div>
-    </details>
+
+      <div class="card">
+        <h2>Syndicate Lines</h2>
+        <div id="results-list"></div>
+      </div>
+
+      <details class="card">
+        <summary style="cursor:pointer; font-weight:600;">Manual Draw Check (Fallback)</summary>
+        <div class="controls" style="margin-top:0.75rem;">
+          <input id="manual-main" placeholder="6 main nums (e.g. 21 23 24 32 40 46)" style="flex:1; min-width:220px;" />
+          <input id="manual-bonus" placeholder="Bonus" style="width:80px;" />
+          <button id="manual-btn" type="button">Check</button>
+        </div>
+        <div id="manual-error" class="error" style="margin-top:0.5rem;"></div>
+      </details>
+    </section>
+
+    <!-- PLAYERS TAB -->
+    <section id="tab-players" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="row-head" style="margin-bottom:0.75rem;">
+          <h2 id="player-form-title" style="margin:0;">Add Player</h2>
+          <button id="player-cancel-btn" class="btn-secondary" type="button" style="display:none;">Cancel Edit</button>
+        </div>
+        <form id="player-form">
+          <input type="hidden" id="player-edit-id" value="" />
+          <div class="form-grid">
+            <label class="field">
+              Name
+              <input id="player-name" type="text" placeholder="e.g. Alex" required />
+            </label>
+            <label class="field">
+              Joined / Active From
+              <input id="player-joined" type="date" value="2026-01-01" />
+            </label>
+            <label class="field">
+              Shares
+              <input id="player-shares" type="number" min="1" step="1" value="1" />
+            </label>
+            <label class="field">
+              Status
+              <select id="player-active">
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
+              </select>
+            </label>
+          </div>
+          <div class="controls" style="margin-top:0.75rem;">
+            <button id="player-save-btn" type="submit">Add Player</button>
+            <span id="player-feedback" class="success"></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="row-head" style="margin-bottom:0.5rem;">
+          <h2 style="margin:0;">Syndicate Players (<span id="player-count">0</span>)</h2>
+          <span id="players-source-badge" class="badge" style="display:none;">Local edits</span>
+        </div>
+        <div id="players-list"></div>
+        <div class="sync-bar">
+          <button id="download-json-btn" class="btn-secondary" type="button">⬇ Download syndicate.json</button>
+          <button id="copy-json-btn" class="btn-secondary" type="button">Copy JSON</button>
+          <button id="reset-players-btn" class="btn-danger" type="button" style="margin-left:auto;">Reset to Repo</button>
+        </div>
+        <p class="note" style="margin-top:0.5rem; margin-bottom:0;">
+          Player changes save instantly on this device. To share updates with everyone, download or copy <code>syndicate.json</code> and replace it in GitHub.
+        </p>
+      </div>
+    </section>
 
     <p class="note">
       Helper only — always verify any potential win against the official National Lottery before discarding a ticket.
@@ -96,9 +198,220 @@
 
   <script>
     const PRIZES = { 6: "Jackpot", 5: 1000, 4: 50, 3: 10, 2: 1 }; // June 2026 two-round rules
+    const STORAGE_KEY = "lotto_syndicate_players_v1";
+
     let syndicate = null;
+    let repoPlayers = [];
+    let players = [];
     let draws = [];
 
+    /* ---- Tab Navigation ---- */
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          const isActive = b.dataset.tab === target;
+          b.classList.toggle("active", isActive);
+          b.setAttribute("aria-selected", String(isActive));
+        });
+        document.querySelectorAll(".tab-panel").forEach(panel => {
+          panel.classList.toggle("active", panel.id === `tab-${target}`);
+        });
+      });
+    });
+
+    /* ---- Helpers ---- */
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function normalizePlayers(synData) {
+      if (Array.isArray(synData.players) && synData.players.length) {
+        return synData.players.map((p, i) => ({
+          id: p.id || `player-${i + 1}`,
+          name: p.name || `Player ${i + 1}`,
+          joinedDate: p.joinedDate || "2026-01-01",
+          shares: Number(p.shares) > 0 ? Number(p.shares) : 1,
+          active: p.active !== false
+        }));
+      }
+      if (Array.isArray(synData.members)) {
+        return synData.members.map((m, i) => ({
+          id: `player-${i + 1}`,
+          name: typeof m === "string" ? m : (m.name || `Player ${i + 1}`),
+          joinedDate: "2026-01-01",
+          shares: 1,
+          active: true
+        }));
+      }
+      return [];
+    }
+
+    function loadPlayersState() {
+      const badge = document.getElementById("players-source-badge");
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          players = JSON.parse(saved);
+          badge.style.display = "inline-block";
+          return;
+        }
+      } catch (_) {}
+      players = repoPlayers.map(p => ({ ...p }));
+      badge.style.display = "none";
+    }
+
+    function savePlayersState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
+      document.getElementById("players-source-badge").style.display = "inline-block";
+    }
+
+    function showPlayerFeedback(msg, isError = false) {
+      const el = document.getElementById("player-feedback");
+      el.className = isError ? "error" : "success";
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2500);
+    }
+
+    /* ---- Players CRUD ---- */
+    function renderPlayers() {
+      const listEl = document.getElementById("players-list");
+      document.getElementById("player-count").textContent = players.length;
+
+      if (!players.length) {
+        listEl.innerHTML = `<div class="meta">No players added yet. Use the form above to add one.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = players.map(p => `
+        <div class="player-row">
+          <div class="row-head">
+            <div>
+              <strong>${escapeHtml(p.name)}</strong>
+              ${p.active ? "" : `<span class="meta">(Inactive)</span>`}
+              <div class="meta">Joined: ${escapeHtml(p.joinedDate || "—")} · Shares: ${p.shares}</div>
+            </div>
+            <div class="row-actions">
+              <button class="btn-secondary btn-sm" type="button" data-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
+              <button class="btn-danger btn-sm" type="button" data-action="delete" data-id="${escapeHtml(p.id)}">Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll("button[data-action='edit']").forEach(btn => {
+        btn.addEventListener("click", () => startEditPlayer(btn.dataset.id));
+      });
+      listEl.querySelectorAll("button[data-action='delete']").forEach(btn => {
+        btn.addEventListener("click", () => deletePlayer(btn.dataset.id));
+      });
+    }
+
+    function startEditPlayer(id) {
+      const p = players.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById("player-edit-id").value = p.id;
+      document.getElementById("player-name").value = p.name;
+      document.getElementById("player-joined").value = p.joinedDate || "2026-01-01";
+      document.getElementById("player-shares").value = p.shares || 1;
+      document.getElementById("player-active").value = String(p.active !== false);
+      document.getElementById("player-form-title").textContent = "Edit Player";
+      document.getElementById("player-save-btn").textContent = "Save Changes";
+      document.getElementById("player-cancel-btn").style.display = "inline-block";
+      document.getElementById("player-name").focus();
+    }
+
+    function resetPlayerForm() {
+      document.getElementById("player-edit-id").value = "";
+      document.getElementById("player-form").reset();
+      document.getElementById("player-joined").value = "2026-01-01";
+      document.getElementById("player-shares").value = 1;
+      document.getElementById("player-active").value = "true";
+      document.getElementById("player-form-title").textContent = "Add Player";
+      document.getElementById("player-save-btn").textContent = "Add Player";
+      document.getElementById("player-cancel-btn").style.display = "none";
+    }
+
+    function deletePlayer(id) {
+      const p = players.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`Delete player "${p.name}"?`)) return;
+      players = players.filter(x => x.id !== id);
+      savePlayersState();
+      renderPlayers();
+      if (document.getElementById("player-edit-id").value === id) resetPlayerForm();
+      showPlayerFeedback("Player deleted.");
+    }
+
+    document.getElementById("player-cancel-btn").addEventListener("click", resetPlayerForm);
+
+    document.getElementById("player-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const editId = document.getElementById("player-edit-id").value;
+      const name = document.getElementById("player-name").value.trim();
+      const joinedDate = document.getElementById("player-joined").value || "2026-01-01";
+      const shares = Math.max(1, parseInt(document.getElementById("player-shares").value, 10) || 1);
+      const active = document.getElementById("player-active").value === "true";
+
+      if (!name) {
+        showPlayerFeedback("Name is required.", true);
+        return;
+      }
+
+      if (editId) {
+        players = players.map(p => p.id === editId ? { ...p, name, joinedDate, shares, active } : p);
+        showPlayerFeedback("Player updated.");
+      } else {
+        const newId = `player-${Date.now()}`;
+        players.push({ id: newId, name, joinedDate, shares, active });
+        showPlayerFeedback("Player added.");
+      }
+
+      savePlayersState();
+      renderPlayers();
+      resetPlayerForm();
+    });
+
+    function buildExportObject() {
+      const base = syndicate ? { ...syndicate } : { syndicateName: "Family Lotto Syndicate", costPerLine: 2, lines: [] };
+      base.members = players.filter(p => p.active).map(p => p.name);
+      base.players = players;
+      return base;
+    }
+
+    document.getElementById("download-json-btn").addEventListener("click", () => {
+      const json = JSON.stringify(buildExportObject(), null, 2);
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "syndicate.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showPlayerFeedback("Downloaded syndicate.json.");
+    });
+
+    document.getElementById("copy-json-btn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(buildExportObject(), null, 2));
+        showPlayerFeedback("Copied JSON to clipboard.");
+      } catch (_) {
+        showPlayerFeedback("Could not copy automatically — use Download.", true);
+      }
+    });
+
+    document.getElementById("reset-players-btn").addEventListener("click", () => {
+      if (!confirm("Discard local player changes and reload from syndicate.json?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      loadPlayersState();
+      renderPlayers();
+      resetPlayerForm();
+      showPlayerFeedback("Reset to repo syndicate.json.");
+    });
+
+    /* ---- Results Rendering ---- */
     function evalRound(lineMain, round) {
       const mainSet = new Set(round.main);
       const matches = lineMain.filter(n => mainSet.has(n));
@@ -132,8 +445,9 @@
       let totalCash = 0;
       let hasJackpot = false;
       const listEl = document.getElementById("results-list");
+      const lines = (syndicate && syndicate.lines) ? syndicate.lines : [];
 
-      listEl.innerHTML = syndicate.lines.map(line => {
+      listEl.innerHTML = lines.map(line => {
         const evals = draw.rounds.map(r => ({ round: r.round, res: evalRound(line.main, r) }));
         const lineCash = evals.reduce((s, e) => s + e.res.prize, 0);
         const lineJackpot = evals.some(e => e.res.label === "Jackpot!");
@@ -152,7 +466,7 @@
         return `
           <div class="line-row">
             <div class="row-head">
-              <strong>${line.label}</strong>
+              <strong>${escapeHtml(line.label)}</strong>
               <span class="prize">${lineJackpot ? "Jackpot!" : (lineCash > 0 ? `£${lineCash.toLocaleString()}` : "£0")}</span>
             </div>
             ${roundsHtml}
@@ -163,6 +477,7 @@
         hasJackpot ? "Total: Jackpot!" : `Total: £${totalCash.toLocaleString()}`;
     }
 
+    /* ---- Data Loading ---- */
     async function loadData(bustCache = false) {
       const refreshBtn = document.getElementById("refresh-btn");
       const updatedEl = document.getElementById("updated-at");
@@ -188,11 +503,16 @@
           throw new Error("Failed to fetch JSON files.");
         }
         syndicate = await synRes.json();
+        repoPlayers = normalizePlayers(syndicate);
+        loadPlayersState();
+        renderPlayers();
+
         const resultData = await resRes.json();
         draws = resultData.draws || [];
 
         document.getElementById("syndicate-title").textContent = syndicate.syndicateName;
         updatedEl.textContent = `Updated: ${new Date(resultData.updatedAt).toLocaleString("en-GB")}`;
+        document.getElementById("draw-count").textContent = `${draws.length} draw${draws.length === 1 ? "" : "s"}`;
 
         const select = document.getElementById("draw-select");
         const previousIndex = select.value;
