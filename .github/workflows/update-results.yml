@@ -54,23 +54,31 @@ jobs:
           try:
               req = urllib.request.Request(csv_url, headers=HEADERS)
               with urllib.request.urlopen(req, timeout=25) as resp:
-                  text = resp.read().decode("utf-8", errors="replace")
+                  text = resp.read().decode("utf-8-sig", errors="replace")
               reader = csv.DictReader(io.StringIO(text))
+              print("CSV headers:", reader.fieldnames)
               csv_count = 0
+              first_row_logged = False
               for row in reader:
-                  norm = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
-                  dt = parse_date(norm.get("drawdate") or norm.get("draw date") or "")
+                  if not first_row_logged:
+                      print("CSV first row:", row)
+                      first_row_logged = True
+                  norm = {
+                      "".join(ch for ch in k.lower() if ch.isalnum()): (v or "").strip()
+                      for k, v in row.items() if k
+                  }
+                  dt = parse_date(norm.get("drawdate") or norm.get("date") or "")
                   if not dt or dt < START_DATE:
                       continue
 
                   nums = []
                   for idx in range(1, 7):
-                      val = norm.get(f"ball {idx}") or norm.get(f"ball{idx}") or ""
+                      val = norm.get(f"ball{idx}") or ""
                       if val.isdigit():
                           nums.append(int(val))
-                  bonus_raw = norm.get("bonus ball") or norm.get("bonus-ball") or norm.get("bonusball") or ""
+                  bonus_raw = norm.get("bonusball") or ""
                   bonus = int(bonus_raw) if bonus_raw.isdigit() else None
-                  draw_num_raw = norm.get("drawnumber") or norm.get("draw number") or ""
+                  draw_num_raw = norm.get("drawnumber") or ""
                   draw_num = int(draw_num_raw) if draw_num_raw.isdigit() else None
 
                   if len(nums) == 6:
