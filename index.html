@@ -16,7 +16,8 @@
       background: var(--bg); color: var(--text); padding: 1rem;
     }
     .container { max-width: 820px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+    .header-meta { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
     h1 { margin: 0; font-size: 1.5rem; }
     .meta { color: var(--muted); font-size: 0.875rem; }
     .card {
@@ -29,6 +30,12 @@
       border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.95rem;
     }
     button { background: var(--accent); color: #0f172a; font-weight: 600; border: none; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    button.btn-secondary {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      font-size: 0.85rem; padding: 0.4rem 0.7rem; font-weight: 500;
+    }
+    button.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
     .balls { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.4rem; }
     .ball {
       width: 2rem; height: 2rem; border-radius: 999px; display: inline-flex;
@@ -50,7 +57,12 @@
   <div class="container">
     <header>
       <h1 id="syndicate-title">Family Lotto Syndicate</h1>
-      <div class="meta" id="updated-at">Loading data…</div>
+      <div class="header-meta">
+        <div class="meta" id="updated-at">Loading data…</div>
+        <button id="refresh-btn" class="btn-secondary" type="button" title="Clear cached data and fetch latest results">
+          ↻ Refresh
+        </button>
+      </div>
     </header>
 
     <div class="card">
@@ -151,30 +163,57 @@
         hasJackpot ? "Total: Jackpot!" : `Total: £${totalCash.toLocaleString()}`;
     }
 
-    async function init() {
+    async function loadData(bustCache = false) {
+      const refreshBtn = document.getElementById("refresh-btn");
+      const updatedEl = document.getElementById("updated-at");
+      const ts = `?t=${Date.now()}`;
+      const fetchOpts = { cache: "no-store" };
+
+      if (refreshBtn) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "↻ Refreshing…";
+      }
+
       try {
+        if (bustCache && "caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+
         const [synRes, resRes] = await Promise.all([
-          fetch("./syndicate.json"),
-          fetch("./results.json")
+          fetch(`./syndicate.json${ts}`, fetchOpts),
+          fetch(`./results.json${ts}`, fetchOpts)
         ]);
+        if (!synRes.ok || !resRes.ok) {
+          throw new Error("Failed to fetch JSON files.");
+        }
         syndicate = await synRes.json();
         const resultData = await resRes.json();
         draws = resultData.draws || [];
 
         document.getElementById("syndicate-title").textContent = syndicate.syndicateName;
-        document.getElementById("updated-at").textContent =
-          `Updated: ${new Date(resultData.updatedAt).toLocaleString("en-GB")}`;
+        updatedEl.textContent = `Updated: ${new Date(resultData.updatedAt).toLocaleString("en-GB")}`;
 
         const select = document.getElementById("draw-select");
+        const previousIndex = select.value;
         select.innerHTML = draws.map((d, i) => `<option value="${i}">${d.date}</option>`).join("");
-        select.addEventListener("change", e => renderDraw(draws[e.target.value]));
+        select.onchange = e => renderDraw(draws[e.target.value]);
 
-        if (draws.length) renderDraw(draws[0]);
+        const targetIndex = (previousIndex && draws[previousIndex]) ? previousIndex : 0;
+        select.value = targetIndex;
+        if (draws.length) renderDraw(draws[targetIndex]);
       } catch (err) {
-        document.getElementById("updated-at").innerHTML =
+        updatedEl.innerHTML =
           `<span class="error">Could not load syndicate.json / results.json. Run via a local server or GitHub Pages.</span>`;
+      } finally {
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = "↻ Refresh";
+        }
       }
     }
+
+    document.getElementById("refresh-btn").addEventListener("click", () => loadData(true));
 
     document.getElementById("manual-btn").addEventListener("click", () => {
       const errEl = document.getElementById("manual-error");
@@ -189,7 +228,7 @@
       renderDraw({ date: "Manual Check", rounds: [{ round: 1, main, bonus }] });
     });
 
-    init();
+    loadData();
   </script>
 </body>
 </html>
