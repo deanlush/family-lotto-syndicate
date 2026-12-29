@@ -18,16 +18,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Fetch, backfill from 2026-01-01, and merge Lotto results
+      - name: Fetch and merge latest Lotto XML
         run: |
           python3 - << 'EOF'
-          import csv, io, json, os, urllib.request, xml.etree.ElementTree as ET
+          import json, os, urllib.request, xml.etree.ElementTree as ET
           from datetime import datetime, timezone
 
           START_DATE = "2026-01-01"
           HEADERS = {
               "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-              "Accept": "text/csv,application/xml,text/xml,*/*;q=0.8",
+              "Accept": "application/xml,text/xml,*/*;q=0.8",
           }
 
           def parse_date(raw_date):
@@ -53,88 +53,50 @@ jobs:
               except Exception as e:
                   print(f"Warning: could not read existing results.json: {e}")
 
-          # 2) Fetch CSV draw history (contains backdated draws)
-          csv_url = "https://www.national-lottery.co.uk/results/lotto/draw-history/csv"
-          try:
-              req = urllib.request.Request(csv_url, headers=HEADERS)
-              with urllib.request.urlopen(req, timeout=25) as resp:
-                  text = resp.read().decode("utf-8-sig", errors="replace")
-              reader = csv.DictReader(io.StringIO(text))
-              print("CSV headers:", reader.fieldnames)
-              csv_count = 0
-              first_row_logged = False
-              for row in reader:
-                  if not first_row_logged:
-                      print("CSV first row:", row)
-                      first_row_logged = True
-                  norm = {
-                      "".join(ch for ch in k.lower() if ch.isalnum()): (v or "").strip()
-                      for k, v in row.items() if k
-                  }
-                  dt = parse_date(norm.get("drawdate") or norm.get("date") or "")
-                  if not dt or dt < START_DATE:
-                      continue
-
-                  nums = []
-                  for idx in range(1, 7):
-                      val = norm.get(f"ball{idx}") or ""
-                      if val.isdigit():
-                          nums.append(int(val))
-                  bonus_raw = norm.get("bonusball") or ""
-                  bonus = int(bonus_raw) if bonus_raw.isdigit() else None
-                  draw_num_raw = norm.get("drawnumber") or ""
-                  draw_num = int(draw_num_raw) if draw_num_raw.isdigit() else None
-
-                  if len(nums) == 6:
-                      draws_by_date[dt] = {
-                          "drawNumber": draw_num,
-                          "date": dt,
-                          "rounds": [{"round": 1, "main": nums, "bonus": bonus}],
-                      }
-                      csv_count += 1
-              print(f"CSV parsed {csv_count} draws >= {START_DATE}.")
-          except Exception as e:
-              print(f"Warning: CSV fetch failed: {e}")
-
-          # 3) Also fetch XML for the very latest draw
+          # 2) Fetch XML for the latest draw (both rounds + bonus-ball)
           xml_url = "https://www.national-lottery.co.uk/results/lotto/draw-history/xml"
-          try:
-              req = urllib.request.Request(xml_url, headers=HEADERS)
-              with urllib.request.urlopen(req, timeout=25) as resp:
-                  root = ET.fromstring(resp.read())
-              for game in root.findall(".//game"):
-                  draw_els = game.findall("./draw")
-                  balls_els = game.findall("./balls")
-                  for i, draw_el in enumerate(draw_els):
-                      draw_num_raw = (draw_el.findtext("draw-number") or "").strip()
-                      dt = parse_date(draw_el.findtext("draw-date") or "")
-                      if not dt or dt < START_DATE or i >= len(balls_els):
-                          continue
-                      main, bonus = [], None
-                      for b in balls_els[i].findall("./ball"):
-                          txt = (b.text or "").strip()
-                          if not txt.isdigit():
-                              continue
-                          val = int(txt)
-                          btype = (b.attrib.get("type") or b.attrib.get("role") or "").lower()
-                          if "bonus" in btype:
-                              bonus = val
-                          else:
-                              main.append(val)
-                      if bonus is None and len(main) == 7:
-                          bonus = main.pop()
-                      if len(main) == 6:
-                          draws_by_date[dt] = {
-                              "drawNumber": int(draw_num_raw) if draw_num_raw.isdigit() else None,
-                              "date": dt,
-                              "rounds": [{"round": 1, "main": main, "bonus": bonus}],
-                          }
-              print("XML check complete.")
-          except Exception as e:
-              print(f"Warning: XML fetch failed: {e}")
+          req = urllib.request.Request(xml_url, headers=HEADERS)
+          with urllib.request.urlopen(req, timeout=25) as resp:
+              root = ET.fromstring(resp.read())
+
+          xml_count = 0
+          for game in root.findall(".//game"):
+              draw_el = game.find("./draw")
+              if draw_el is None:
+                  continue
+              draw_num_raw = (draw_el.findtext("draw-number") or "").strip()
+              dt = parse_date(draw_el.findtext("draw-date") or "")
+              if not dt or dt < START_DATE:
+                  continue
+
+              rounds = []
+              for idx, balls_el in enumerate(game.findall("./balls"), start=1):
+                  main = []
+                  for b in balls_el.findall("./ball"):
+                      txt = (b.text or "").strip()
+                      if txt.isdigit():
+                          main.append(int(txt))
+                  bonus_el = balls_el.find("./bonus-ball")
+                  bonus_txt = (bonus_el.text or "").strip() if bonus_el is not None else ""
+                  bonus = int(bonus_txt) if bonus_txt.isdigit() else None
+                  if len(main) == 6:
+                      rounds.append({
+                          "round": idx,
+                          "main": main,
+                          "bonus": bonus,
+                      })
+
+              if rounds:
+                  draws_by_date[dt] = {
+                      "drawNumber": int(draw_num_raw) if draw_num_raw.isdigit() else None,
+                      "date": dt,
+                      "rounds": rounds,
+                  }
+                  xml_count += 1
+                  print(f"Parsed draw {draw_num_raw} ({dt}) with {len(rounds)} round(s).")
 
           if not draws_by_date:
-              raise RuntimeError("No draws found from CSV or XML >= 2026-01-01.")
+              raise RuntimeError("No draws found from XML >= 2026-01-01.")
 
           sorted_draws = [draws_by_date[k] for k in sorted(draws_by_date.keys(), reverse=True)]
           out = {
