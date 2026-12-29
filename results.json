@@ -344,7 +344,16 @@
       "history": {
         "isHistorical": true,
         "source": "legacy_import",
-        "rolldownVerified": false
+        "rolldownVerified": true
+      },
+      "rolldown": {
+        "isRolldown": true,
+        "type": "must_be_won",
+        "pendingBreakdown": false,
+        "tierOverrides": {
+          "2": 5,
+          "3": 31
+        }
       }
     },
     {
@@ -752,7 +761,16 @@
       "history": {
         "isHistorical": true,
         "source": "legacy_import",
-        "rolldownVerified": false
+        "rolldownVerified": true
+      },
+      "rolldown": {
+        "isRolldown": true,
+        "type": "must_be_won",
+        "pendingBreakdown": false,
+        "tierOverrides": {
+          "2": 5,
+          "3": 35
+        }
       }
     },
     {
@@ -1568,7 +1586,16 @@
       "history": {
         "isHistorical": true,
         "source": "legacy_import",
-        "rolldownVerified": false
+        "rolldownVerified": true
+      },
+      "rolldown": {
+        "isRolldown": true,
+        "type": "must_be_won",
+        "pendingBreakdown": false,
+        "tierOverrides": {
+          "2": 5,
+          "3": 24
+        }
       }
     },
     {
