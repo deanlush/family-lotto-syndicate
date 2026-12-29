@@ -17,11 +17,10 @@ jobs:
           python3 - << 'EOF'
           import json
 
-          # Add any known rolldown draws here:
-          # "YYYY-MM-DD": {"2": match2_payout, "3": match3_payout}
           KNOWN_ROLLDOWNS = {
-              # Example:
-              # "2026-06-10": {"2": 5, "3": 35},
+              "2026-07-18": {"2": 5, "3": 24},
+              "2026-10-10": {"2": 5, "3": 35},
+              "2026-11-21": {"2": 5, "3": 31},
           }
 
           with open("results.json", "r", encoding="utf-8") as f:
@@ -33,7 +32,6 @@ jobs:
           for d in data.get("draws", []):
               dt = d.get("date")
 
-              # 1) Ensure every draw has a history marker
               hist = d.get("history")
               if not hist:
                   hist = {
@@ -44,7 +42,6 @@ jobs:
                   d["history"] = hist
                   stamped_history += 1
 
-              # 2) Apply any known rolldown overrides
               if dt in KNOWN_ROLLDOWNS:
                   d["rolldown"] = {
                       "isRolldown": True,
