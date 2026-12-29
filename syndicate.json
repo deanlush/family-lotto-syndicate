@@ -33,7 +33,18 @@
             52
           ]
         }
-      ]
+      ],
+      "numbers": [
+        13,
+        16,
+        43,
+        32,
+        41,
+        52
+      ],
+      "joinedDate": "2016-02-03",
+      "endDate": "",
+      "playDays": "wed"
     },
     {
       "id": "paula",
@@ -54,7 +65,18 @@
             59
           ]
         }
-      ]
+      ],
+      "numbers": [
+        15,
+        20,
+        18,
+        33,
+        46,
+        59
+      ],
+      "joinedDate": "2016-02-06",
+      "endDate": "",
+      "playDays": "sat"
     },
     {
       "id": "ian",
@@ -75,7 +97,18 @@
             53
           ]
         }
-      ]
+      ],
+      "numbers": [
+        11,
+        13,
+        27,
+        31,
+        46,
+        53
+      ],
+      "joinedDate": "2016-02-03",
+      "endDate": "",
+      "playDays": "wed"
     },
     {
       "id": "clare",
@@ -96,7 +129,18 @@
             50
           ]
         }
-      ]
+      ],
+      "numbers": [
+        10,
+        12,
+        17,
+        18,
+        47,
+        50
+      ],
+      "joinedDate": "2016-02-06",
+      "endDate": "",
+      "playDays": "sat"
     },
     {
       "id": "chris",
@@ -143,7 +187,18 @@
             48
           ]
         }
-      ]
+      ],
+      "numbers": [
+        12,
+        20,
+        25,
+        32,
+        41,
+        48
+      ],
+      "joinedDate": "2022-01-07",
+      "endDate": "",
+      "playDays": "wed"
     },
     {
       "id": "michelle",
@@ -190,7 +245,18 @@
             48
           ]
         }
-      ]
+      ],
+      "numbers": [
+        12,
+        20,
+        25,
+        32,
+        41,
+        48
+      ],
+      "joinedDate": "2022-01-07",
+      "endDate": "",
+      "playDays": "sat"
     },
     {
       "id": "neville",
@@ -211,7 +277,18 @@
             57
           ]
         }
-      ]
+      ],
+      "numbers": [
+        3,
+        7,
+        14,
+        33,
+        40,
+        57
+      ],
+      "joinedDate": "2016-02-03",
+      "endDate": "",
+      "playDays": "wed"
     },
     {
       "id": "mavis",
@@ -232,7 +309,18 @@
             53
           ]
         }
-      ]
+      ],
+      "numbers": [
+        10,
+        14,
+        17,
+        48,
+        52,
+        53
+      ],
+      "joinedDate": "2016-02-06",
+      "endDate": "",
+      "playDays": "sat"
     },
     {
       "id": "dean",
@@ -253,7 +341,18 @@
             43
           ]
         }
-      ]
+      ],
+      "numbers": [
+        5,
+        9,
+        16,
+        17,
+        24,
+        43
+      ],
+      "joinedDate": "2016-02-03",
+      "endDate": "",
+      "playDays": "wed"
     },
     {
       "id": "katie",
@@ -274,7 +373,18 @@
             42
           ]
         }
-      ]
+      ],
+      "numbers": [
+        7,
+        9,
+        16,
+        27,
+        35,
+        42
+      ],
+      "joinedDate": "2016-02-06",
+      "endDate": "",
+      "playDays": "sat"
     }
   ],
   "lines": []
