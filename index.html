@@ -217,8 +217,8 @@
       </header>
       <nav class="tabs" role="tablist" aria-label="Main menu">
         <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="results">Results</button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="players">Players</button>
         <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="pot">Prize Pot</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="players">Players</button>
         <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="settings">Settings</button>
       </nav>
     </div>
@@ -281,10 +281,7 @@
         <div id="pot-notes" class="meta"></div>
       </div>
 
-      <div class="card">
-        <h2>Winning Draws Breakdown</h2>
-        <div id="pot-history"></div>
-      </div>
+
     </section>
 
     <!-- SETTINGS TAB (Refresh with live feedback, timestamps, collapsible Add Player dropdown) -->
@@ -298,12 +295,18 @@
               <td id="settings-data-updated">Loading…</td>
             </tr>
             <tr>
-              <th>Last checked:</th>
+              <th>Last time the page was refreshed:</th>
               <td id="settings-last-refreshed">—</td>
             </tr>
             <tr>
               <th>App build:</th>
               <td id="settings-page-updated">—</td>
+            </tr>
+            <tr>
+              <th>Prize breakdown:</th>
+              <td>
+                <button id="open-prizes-btn" class="btn-secondary" type="button">View Prize Guide</button>
+              </td>
             </tr>
             <tr>
               <th>Refresh data / clear cache</th>
@@ -360,7 +363,38 @@
         </div>
       </details>
 
-      <div class="version-footer" id="version-footer"></div>
+    </section>
+
+    <!-- PRIZE GUIDE PAGE (opened via Settings button) -->
+    <section id="tab-prizes" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="row-head" style="margin-bottom:0.75rem;">
+          <h2 style="margin:0;">Prize Breakdown</h2>
+          <button id="back-to-settings-btn" class="btn-secondary btn-sm" type="button">← Back to Settings</button>
+        </div>
+        <h3 style="margin:0.25rem 0 0.5rem; font-size:0.95rem; color:var(--accent);">Current Rules (Two-Round Era · 10 Jun 2026+)</h3>
+        <table class="settings-table" style="margin-bottom:1.25rem;">
+          <tbody>
+            <tr><th>Match 6</th><td class="prize">Jackpot</td></tr>
+            <tr><th>Match 5 + Bonus Ball</th><td class="prize">£1,000,000</td></tr>
+            <tr><th>Match 5</th><td>£1,000</td></tr>
+            <tr><th>Match 4</th><td>£50</td></tr>
+            <tr><th>Match 3</th><td>£10</td></tr>
+            <tr><th>Match 2</th><td>£1</td></tr>
+          </tbody>
+        </table>
+        <h3 style="margin:0.25rem 0 0.5rem; font-size:0.95rem; color:var(--muted);">Previous Rules (Pre-10 Jun 2026)</h3>
+        <table class="settings-table">
+          <tbody>
+            <tr><th>Match 6</th><td class="prize">Jackpot</td></tr>
+            <tr><th>Match 5 + Bonus Ball</th><td class="prize">£1,000,000</td></tr>
+            <tr><th>Match 5</th><td>£1,750</td></tr>
+            <tr><th>Match 4</th><td>£140</td></tr>
+            <tr><th>Match 3</th><td>£30</td></tr>
+            <tr><th>Match 2</th><td>Free Lucky Dip</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <p class="note" style="text-align:center;">
@@ -369,8 +403,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.5.0";
-    const PAGE_UPDATED_ISO = "2026-12-29T02:05:00Z";
+    const APP_VERSION = "v1.6";
+    const PAGE_UPDATED_ISO = "2026-12-29T08:20:00Z";
     const TWO_ROUND_START = "2026-06-10";
 
     // June 2026 two-round rules vs pre-June 2026 one-round rules
@@ -403,10 +437,8 @@
         : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
     }
 
-    // Stamp Settings page metadata + bottom version footer
-    document.getElementById("settings-page-updated").textContent = formatDateTime(PAGE_UPDATED_ISO);
-    document.getElementById("version-footer").textContent =
-      `Family Lotto Syndicate Checker · ${APP_VERSION} · Updated ${formatDateTime(PAGE_UPDATED_ISO)}`;
+    // Stamp Settings page metadata (App build with version at end, no 3rd decimal)
+    document.getElementById("settings-page-updated").textContent = `${formatDateTime(PAGE_UPDATED_ISO)} (${APP_VERSION})`;
 
     /* ---- Tab Navigation ---- */
     function switchTab(target) {
@@ -423,6 +455,8 @@
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
+    document.getElementById("open-prizes-btn").addEventListener("click", () => switchTab("prizes"));
+    document.getElementById("back-to-settings-btn").addEventListener("click", () => switchTab("settings"));
 
     /* ---- Helpers ---- */
     function escapeHtml(str) {
@@ -681,8 +715,11 @@
       return { matches, bonusHit, prize, label, isWin };
     }
 
-    function renderBalls(nums, hitSet = new Set(), bonusNum = null, bonusHit = false) {
-      const html = nums.map(n => `<span class="ball ${hitSet.has(n) ? 'hit' : ''}">${n}</span>`).join("");
+    function renderBalls(nums, hitSet = new Set(), bonusNum = null, bonusHit = false, matchedBonusNum = null) {
+      const html = nums.map(n => {
+        const cls = hitSet.has(n) ? 'hit' : (matchedBonusNum !== null && n === matchedBonusNum ? 'bonus' : '');
+        return `<span class="ball ${cls}">${n}</span>`;
+      }).join("");
       const bonusHtml = bonusNum !== null
         ? `<span style="color:#94a3b8;margin:0 2px;">+</span><span class="ball ${bonusHit ? 'bonus' : ''}">${bonusNum}</span>`
         : "";
@@ -746,7 +783,7 @@
                   <span class="match-pill ${e.res.label === 'Jackpot!' ? 'jackpot' : 'hit'}">${escapeHtml(e.res.label)}</span>
                 </div>
                 <div class="section-tag" style="margin-top:0.35rem;">Player's numbers (matched highlighted)</div>
-                ${renderBalls(line.main, hitSet)}
+                ${renderBalls(line.main, hitSet, null, false, e.res.bonusHit ? e.round.bonus : null)}
               </div>`;
           }).join("");
 
@@ -877,22 +914,7 @@
         (luckyDips ? ` · Includes ${luckyDips} pre-June Lucky Dip${luckyDips === 1 ? "" : "s"}` : "") +
         `.`;
 
-      const histEl = document.getElementById("pot-history");
-      if (!winningDraws.length) {
-        histEl.innerHTML = `<div class="meta">No winning draws found for this period.</div>`;
-        return;
-      }
 
-      histEl.innerHTML = winningDraws.map(w => `
-        <div class="line-row">
-          <div class="row-head">
-            <strong>${escapeHtml(formatDrawDate(w.date))}</strong>
-            <span class="match-pill ${w.jackpot ? 'jackpot' : 'hit'}">
-              ${w.hits} hit${w.hits === 1 ? "" : "s"} · ${w.jackpot ? "Jackpot!" : (w.cash > 0 ? `£${w.cash.toLocaleString()}` : "Lucky Dip")}
-            </span>
-          </div>
-        </div>
-      `).join("");
     }
 
     document.getElementById("pot-period").addEventListener("change", renderPrizePot);
