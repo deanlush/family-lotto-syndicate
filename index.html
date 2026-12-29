@@ -261,6 +261,20 @@
     }
     .era-bubble:last-child { margin-bottom: 0; }
 
+
+    .history-toggle-btn {
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 6px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.25rem;
+    }
+    .history-toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .history-toggle-btn[aria-expanded="true"] .caret { transform: rotate(180deg); }
+    .manage-player-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+      padding: 0.55rem 0; border-top: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .manage-player-row:first-child { border-top: none; padding-top: 0; }
+
     .version-footer {
       text-align: center; color: var(--muted); font-size: 0.78rem;
       margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border);
@@ -427,6 +441,15 @@
         </div>
       </div>
 
+      <!-- Manage Players (Admin only: Edit / Delete) -->
+      <div class="card" id="manage-players-card" style="display:none;">
+        <div class="row-head" style="margin-bottom:0.5rem;">
+          <h2 style="margin:0;">Manage Players</h2>
+          <span class="meta">Edit or remove syndicate members</span>
+        </div>
+        <div id="settings-players-list"></div>
+      </div>
+
       <!-- Collapsible Add / Edit Player Dropdown (Admin only) -->
       <details class="settings-accordion" id="player-form-card" style="display:none;">
         <summary>
@@ -533,8 +556,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.17";
-    const PAGE_UPDATED_ISO = "2026-12-29T13:28:00Z";
+    const APP_VERSION = "v1.18";
+    const PAGE_UPDATED_ISO = "2026-12-29T13:40:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -628,16 +651,30 @@
     function normalizePlayers(synData) {
       const lines = Array.isArray(synData.lines) ? synData.lines : [];
       if (Array.isArray(synData.players) && synData.players.length) {
-        return synData.players.map((p, i) => ({
-          id: p.id || `player-${i + 1}`,
-          name: p.name || `Player ${i + 1}`,
-          joinedDate: p.joinedDate || "2026-01-01",
-          endDate: p.endDate || "",
-          shares: Number(p.shares) > 0 ? Number(p.shares) : 1,
-          active: p.active !== false,
-          playDays: p.playDays || "both",
-          numbers: Array.isArray(p.numbers) ? p.numbers : (lines[i] && Array.isArray(lines[i].main) ? lines[i].main : [])
-        }));
+        return synData.players.map((p, i) => {
+          const periods = Array.isArray(p.periods) && p.periods.length
+            ? p.periods.map(per => ({
+                from: per.from || "",
+                to: per.to || "",
+                playDays: per.playDays || p.playDays || "both",
+                numbers: Array.isArray(per.numbers) ? per.numbers : []
+              }))
+            : null;
+          const latestNums = periods
+            ? (periods[periods.length - 1].numbers || [])
+            : (Array.isArray(p.numbers) ? p.numbers : (lines[i] && Array.isArray(lines[i].main) ? lines[i].main : []));
+          return {
+            id: p.id || `player-${i + 1}`,
+            name: p.name || `Player ${i + 1}`,
+            joinedDate: p.joinedDate || (periods && periods[0] ? periods[0].from : "2026-01-01"),
+            endDate: p.endDate || "",
+            shares: Number(p.shares) > 0 ? Number(p.shares) : 1,
+            active: p.active !== false,
+            playDays: p.playDays || (periods ? periods[periods.length - 1].playDays : "both"),
+            numbers: Array.isArray(p.numbers) && p.numbers.length ? p.numbers : latestNums,
+            periods
+          };
+        });
       }
       if (Array.isArray(synData.members)) {
         return synData.members.map((m, i) => ({
@@ -671,6 +708,7 @@
         lockedView.style.display = "none";
         unlockedView.style.display = "block";
         formCard.style.display = "block";
+        document.getElementById("manage-players-card").style.display = "block";
         document.getElementById("gh-connected-label").textContent = `${adminConfig.repo} (${adminConfig.branch})`;
         statusBadge.textContent = "Admin unlocked";
         statusBadge.style.background = "rgba(34, 197, 94, 0.2)";
@@ -681,6 +719,7 @@
         unlockedView.style.display = "none";
         formCard.style.display = "none";
         formCard.open = false;
+        document.getElementById("manage-players-card").style.display = "none";
         statusBadge.textContent = "Locked (view only)";
         statusBadge.style.background = "#0c4a6e";
         statusBadge.style.color = "#bae6fd";
@@ -850,17 +889,46 @@
         const status = getPlayerDateStatus(p);
         const dateCls = status.isActiveNow ? "date-active" : "date-inactive";
 
-        const periodsHtml = status.periods.slice().reverse().map((per, idx) => {
-          const isCurrent = !per.to && idx === 0;
-          const label = isCurrent
-            ? `Current (${per.from || "—"} – present)`
-            : `${per.from || "—"} – ${per.to || "present"}`;
-          const pBalls = (Array.isArray(per.numbers) && per.numbers.length)
-            ? renderBalls(per.numbers)
+        const baseName = String(p.name || "").replace(/\s*\(old\d+\)$/i, "").trim().toLowerCase();
+        const hasExplicitPeriods = Array.isArray(p.periods) && p.periods.length > 0;
+        let historyEntries = [];
+        if (hasExplicitPeriods) {
+          historyEntries = status.periods.slice().reverse().map((per, idx) => ({
+            label: (!per.to && idx === 0)
+              ? `Current (${per.from || "—"} – present)`
+              : `${per.from || "—"} – ${per.to || "present"}`,
+            playDays: per.playDays || p.playDays,
+            numbers: per.numbers || []
+          }));
+        } else {
+          const related = repoPlayers.filter(rp =>
+            String(rp.name || "").replace(/\s*\(old\d+\)$/i, "").trim().toLowerCase() === baseName
+          );
+          if (related.length > 1) {
+            historyEntries = related
+              .slice()
+              .sort((a, b) => String(b.joinedDate || "").localeCompare(String(a.joinedDate || "")))
+              .map(rp => ({
+                label: `${rp.name} (${rp.joinedDate || "—"} – ${rp.endDate || "present"})`,
+                playDays: rp.playDays,
+                numbers: rp.numbers || []
+              }));
+          } else {
+            historyEntries = [{
+              label: `${p.joinedDate || "—"} – ${p.endDate || "present"}`,
+              playDays: p.playDays,
+              numbers: p.numbers || []
+            }];
+          }
+        }
+
+        const periodsHtml = historyEntries.map(entry => {
+          const pBalls = (Array.isArray(entry.numbers) && entry.numbers.length)
+            ? renderBalls(entry.numbers)
             : `<div class="meta">No numbers recorded.</div>`;
           return `
             <div class="history-period">
-              <div class="history-dates"><strong>${escapeHtml(label)}</strong> · ${escapeHtml(formatPlayDays(per.playDays || p.playDays))}</div>
+              <div class="history-dates"><strong>${escapeHtml(entry.label)}</strong> · ${escapeHtml(formatPlayDays(entry.playDays))}</div>
               ${pBalls}
             </div>
           `;
@@ -870,14 +938,13 @@
           <div class="player-row">
             <div class="row-head">
               <div>
-                <button class="player-name-btn" type="button" data-action="history" data-id="${escapeHtml(p.id)}" title="Click to view number history">${escapeHtml(p.name)}</button>
-                <div class="meta"><span class="${dateCls}">${escapeHtml(status.rangeText)}</span> · ${escapeHtml(formatPlayDays((status.periods[status.periods.length-1]||{}).playDays || p.playDays))}${status.periods.length > 1 ? ` · ${status.periods.length} line periods` : ""}</div>
+                <strong>${escapeHtml(p.name)}</strong>
+                <div class="meta"><span class="${dateCls}">${escapeHtml(status.rangeText)}</span> · ${escapeHtml(formatPlayDays((status.periods[status.periods.length-1]||{}).playDays || p.playDays))}${historyEntries.length > 1 ? ` · ${historyEntries.length} line periods` : ""}</div>
               </div>
-              ${isAdmin ? `
-              <div class="row-actions">
-                <button class="btn-secondary btn-sm" type="button" data-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
-                <button class="btn-danger btn-sm" type="button" data-action="delete" data-id="${escapeHtml(p.id)}">Delete</button>
-              </div>` : ""}
+              <button class="history-toggle-btn" type="button" data-action="history" data-id="${escapeHtml(p.id)}" aria-expanded="false" title="Show number history">
+                <span>History</span>
+                <span class="caret">▼</span>
+              </button>
             </div>
             ${numsHtml}
             <div class="player-history-panel" id="history-${escapeHtml(p.id)}">
@@ -916,15 +983,33 @@
       document.querySelectorAll("#tab-players button[data-action='history']").forEach(btn => {
         btn.addEventListener("click", () => {
           const panel = document.getElementById(`history-${btn.dataset.id}`);
-          if (panel) panel.classList.toggle("open");
+          if (!panel) return;
+          const isOpen = panel.classList.toggle("open");
+          btn.setAttribute("aria-expanded", String(isOpen));
         });
       });
-      document.querySelectorAll("#tab-players button[data-action='edit']").forEach(btn => {
-        btn.addEventListener("click", () => startEditPlayer(btn.dataset.id));
-      });
-      document.querySelectorAll("#tab-players button[data-action='delete']").forEach(btn => {
-        btn.addEventListener("click", () => deletePlayer(btn.dataset.id));
-      });
+
+      const settingsListEl = document.getElementById("settings-players-list");
+      if (settingsListEl) {
+        settingsListEl.innerHTML = sortedPlayers.map(p => `
+          <div class="manage-player-row">
+            <div>
+              <strong>${escapeHtml(p.name)}</strong>
+              <span class="meta">· ${escapeHtml(formatPlayDays(p.playDays))}</span>
+            </div>
+            <div class="row-actions">
+              <button class="btn-secondary btn-sm" type="button" data-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
+              <button class="btn-danger btn-sm" type="button" data-action="delete" data-id="${escapeHtml(p.id)}">Delete</button>
+            </div>
+          </div>
+        `).join("");
+        settingsListEl.querySelectorAll("button[data-action='edit']").forEach(btn => {
+          btn.addEventListener("click", () => startEditPlayer(btn.dataset.id));
+        });
+        settingsListEl.querySelectorAll("button[data-action='delete']").forEach(btn => {
+          btn.addEventListener("click", () => deletePlayer(btn.dataset.id));
+        });
+      }
     }
 
     function startEditPlayer(id) {
@@ -1559,6 +1644,13 @@
     }
 
     document.getElementById("refresh-btn").addEventListener("click", () => loadData(true));
+
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
 
     loadData();
   </script>
