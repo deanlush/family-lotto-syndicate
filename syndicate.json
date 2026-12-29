@@ -6,7 +6,7 @@
     "Paula",
     "Ian",
     "Clare",
-    "Chris (old 1)",
+    "Chris (old1)",
     "Michelle (old1)",
     "Dad",
     "Mum",
@@ -84,7 +84,7 @@
     },
     {
       "id": "player-5",
-      "name": "Chris (old 1)",
+      "name": "Chris (old1)",
       "joinedDate": "2016-02-03",
       "endDate": "2018-01-12",
       "shares": 1,
