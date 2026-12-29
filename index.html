@@ -275,10 +275,17 @@
     <section id="tab-players" class="tab-panel" role="tabpanel">
       <div class="card">
         <div class="row-head" style="margin-bottom:0.5rem;">
-          <h2 style="margin:0;">Players &amp; Numbers (<span id="player-count">0</span>)</h2>
+          <h2 style="margin:0;">Active Players (<span id="active-player-count">0</span>)</h2>
           <span id="players-source-badge" class="badge" style="display:none;">Admin unlocked</span>
         </div>
         <div id="players-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-head" style="margin-bottom:0.5rem;">
+          <h2 style="margin:0;">Expired Players (<span id="expired-player-count">0</span>)</h2>
+        </div>
+        <div id="expired-players-list"></div>
       </div>
     </section>
 
@@ -287,12 +294,7 @@
       <div class="card">
         <div class="row-head" style="margin-bottom:0.75rem;">
           <h2 style="margin:0;">Prize Pot Summary</h2>
-          <select id="pot-period">
-            <option value="all">All 2026 Draws</option>
-            <option value="30">Last 30 Days</option>
-            <option value="90">Last 90 Days</option>
-            <option value="two-round">Two-Round Era (10 Jun 2026+)</option>
-          </select>
+          <select id="pot-period"></select>
         </div>
         <div class="stat-grid">
           <div class="stat-box">
@@ -321,15 +323,19 @@
     <!-- SETTINGS TAB (Refresh with live feedback, timestamps, collapsible Add Player dropdown) -->
     <section id="tab-settings" class="tab-panel" role="tabpanel">
       <div class="card">
+        <div class="row-head">
+          <div>
+            <h2 style="margin:0 0 0.25rem;">Prize Guide</h2>
+            <div class="meta">View UK Lotto prize tiers across eras.</div>
+          </div>
+          <button id="open-prizes-btn" class="btn-secondary" type="button">Prize Guide</button>
+        </div>
+      </div>
+
+      <div class="card">
         <h2>Settings &amp; Controls</h2>
         <table class="settings-table">
           <tbody>
-            <tr>
-              <th>Prize guide</th>
-              <td>
-                <button id="open-prizes-btn" class="btn-secondary" type="button">Prize Guide</button>
-              </td>
-            </tr>
             <tr>
               <th>Lottery data last updated on:</th>
               <td id="settings-data-updated">Loading…</td>
@@ -494,7 +500,7 @@
 
   <script>
     const APP_VERSION = "v1.15";
-    const PAGE_UPDATED_ISO = "2026-12-29T12:07:00Z";
+    const PAGE_UPDATED_ISO = "2026-12-29T12:10:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -772,20 +778,8 @@
       return { isActiveNow, rangeText };
     }
 
-    function renderPlayers() {
-      const listEl = document.getElementById("players-list");
-      document.getElementById("player-count").textContent = players.length;
-
-      if (!players.length) {
-        listEl.innerHTML = `<div class="meta">No players yet. Go to <strong>Settings → Add Player</strong> to add one.</div>`;
-        return;
-      }
-
-      const sortedPlayers = players.slice().sort((a, b) =>
-        String(a.name || "").localeCompare(String(b.name || ""), "en-GB", { sensitivity: "base" })
-      );
-
-      listEl.innerHTML = sortedPlayers.map(p => {
+    function renderPlayerRows(rows) {
+      return rows.map(p => {
         const numsHtml = (Array.isArray(p.numbers) && p.numbers.length)
           ? renderBalls(p.numbers)
           : `<div class="meta" style="margin-top:0.35rem;">No numbers assigned yet.</div>`;
@@ -809,11 +803,36 @@
           </div>
         `;
       }).join("");
+    }
 
-      listEl.querySelectorAll("button[data-action='edit']").forEach(btn => {
+    function renderPlayers() {
+      const listEl = document.getElementById("players-list");
+      const expiredEl = document.getElementById("expired-players-list");
+      const activeCountEl = document.getElementById("active-player-count");
+      const expiredCountEl = document.getElementById("expired-player-count");
+
+      const sortedPlayers = players.slice().sort((a, b) =>
+        String(a.name || "").localeCompare(String(b.name || ""), "en-GB", { sensitivity: "base" })
+      );
+
+      const activePlayers = sortedPlayers.filter(p => getPlayerDateStatus(p).isActiveNow);
+      const expiredPlayers = sortedPlayers.filter(p => !getPlayerDateStatus(p).isActiveNow);
+
+      activeCountEl.textContent = activePlayers.length;
+      expiredCountEl.textContent = expiredPlayers.length;
+
+      listEl.innerHTML = activePlayers.length
+        ? renderPlayerRows(activePlayers)
+        : `<div class="meta">No active players. Go to <strong>Settings → Add Player</strong> to add one.</div>`;
+
+      expiredEl.innerHTML = expiredPlayers.length
+        ? renderPlayerRows(expiredPlayers)
+        : `<div class="meta">No expired players.</div>`;
+
+      document.querySelectorAll("#tab-players button[data-action='edit']").forEach(btn => {
         btn.addEventListener("click", () => startEditPlayer(btn.dataset.id));
       });
-      listEl.querySelectorAll("button[data-action='delete']").forEach(btn => {
+      document.querySelectorAll("#tab-players button[data-action='delete']").forEach(btn => {
         btn.addEventListener("click", () => deletePlayer(btn.dataset.id));
       });
     }
@@ -1293,18 +1312,29 @@
         monthJackpot ? "Month total: Jackpot!" : `Month total: £${monthCash.toLocaleString()}`;
     }
 
-    /* ---- Prize Pot Tab Rendering ---- */
-    function renderPrizePot() {
-      const period = document.getElementById("pot-period").value;
-      const now = new Date();
-      let filtered = draws.slice();
-
-      if (period === "30" || period === "90") {
-        const cutoff = new Date(now.getTime() - Number(period) * 86400000).toISOString().slice(0, 10);
-        filtered = draws.filter(d => d.date >= cutoff);
-      } else if (period === "two-round") {
-        filtered = draws.filter(d => d.date >= TWO_ROUND_START);
+    /* ---- Prize Pot Tab Rendering (Years only) ---- */
+    function populatePotYearSelect() {
+      const select = document.getElementById("pot-period");
+      const years = [...new Set(draws.map(d => (d.date || "").slice(0, 4)).filter(Boolean))]
+        .sort((a, b) => b.localeCompare(a));
+      const prev = select.value;
+      select.innerHTML = years.map(y => `<option value="${y}">${escapeHtml(y)}</option>`).join("");
+      const currentYear = String(new Date().getFullYear());
+      if (prev && years.includes(prev)) {
+        select.value = prev;
+      } else if (years.includes(currentYear)) {
+        select.value = currentYear;
+      } else if (years.length) {
+        select.value = years[0];
       }
+      return select.value;
+    }
+
+    function renderPrizePot() {
+      const selectedYear = populatePotYearSelect();
+      const filtered = selectedYear
+        ? draws.filter(d => (d.date || "").startsWith(selectedYear))
+        : draws.slice();
 
       let totalPot = 0;
       let totalWinningHits = 0;
