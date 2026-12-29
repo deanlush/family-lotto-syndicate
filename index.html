@@ -217,12 +217,21 @@
       color: var(--muted); font-weight: 700; margin-bottom: 0.35rem;
     }
 
-    .date-active { color: #86efac; font-weight: 600; }
-    .date-inactive { color: #fca5a5; font-weight: 600; }
-    .year-month-card {
+    .date-active { color: #86efac; font-weight: 400; }
+    .date-inactive { color: #fca5a5; font-weight: 400; }
+    details.year-month-card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 0.9rem 1rem; margin-bottom: 0.75rem;
+      border-radius: 12px; margin-bottom: 0.75rem; overflow: hidden;
     }
+    details.year-month-card > summary {
+      list-style: none; cursor: pointer; padding: 0.9rem 1rem;
+    }
+    details.year-month-card > summary::-webkit-details-marker { display: none; }
+    details.year-month-card[open] > summary {
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.35);
+    }
+    .year-month-body { padding: 0.85rem 1rem 1rem; }
     .year-month-sub {
       display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 0.55rem;
       font-size: 0.85rem; color: var(--muted);
@@ -473,8 +482,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.12";
-    const PAGE_UPDATED_ISO = "2026-12-29T10:56:00Z";
+    const APP_VERSION = "v1.13";
+    const PAGE_UPDATED_ISO = "2026-12-29T11:08:00Z";
     const TWO_ROUND_START = "2026-06-10";
 
     // June 2026 two-round rules vs pre-June 2026 one-round rules
@@ -766,14 +775,13 @@
           : `<div class="meta" style="margin-top:0.35rem;">No numbers assigned yet.</div>`;
         const status = getPlayerDateStatus(p);
         const dateCls = status.isActiveNow ? "date-active" : "date-inactive";
-        const statusLabel = status.isActiveNow ? "Active" : "Ended / Not started";
 
         return `
           <div class="player-row">
             <div class="row-head">
               <div>
                 <strong>${escapeHtml(p.name)}</strong>
-                <div class="meta"><span class="${dateCls}">${escapeHtml(status.rangeText)} (${statusLabel})</span> · ${escapeHtml(formatPlayDays(p.playDays))}</div>
+                <div class="meta"><span class="${dateCls}">${escapeHtml(status.rangeText)}</span> · ${escapeHtml(formatPlayDays(p.playDays))}</div>
               </div>
               ${isAdmin ? `
               <div class="row-actions">
@@ -843,6 +851,7 @@
       setAdminSyncStatus("Saving to GitHub…");
       try {
         await commitPlayersToGithub(`Remove player ${p.name}`);
+        repoPlayers = players.map(x => ({ ...x }));
         refreshViews();
         if (document.getElementById("player-edit-id").value === id) resetPlayerForm();
         setAdminSyncStatus("Saved to GitHub!");
@@ -894,6 +903,7 @@
       showPlayerFeedback("Saving to GitHub…");
       try {
         await commitPlayersToGithub(commitMsg);
+        repoPlayers = players.map(p => ({ ...p }));
         refreshViews();
         resetPlayerForm();
         showPlayerFeedback("Saved to GitHub!");
@@ -1033,105 +1043,16 @@
       if (previousMonth && (previousMonth === "ALL_YEAR" || months.includes(previousMonth))) {
         select.value = previousMonth;
       } else if (months.length) {
-        select.value = months[0];
+        select.value = "ALL_YEAR";
       }
       return select.value;
     }
 
-    function renderFullYearSummary(container) {
-      const months = [...new Set(draws.map(d => (d.date || "").slice(0, 7)).filter(Boolean))];
-      if (!months.length) {
-        container.innerHTML = `<div class="card meta">No draws found for the year.</div>`;
-        document.getElementById("month-draw-count").textContent = "";
-        document.getElementById("month-total").textContent = "";
-        return;
-      }
-
-      let yearCash = 0;
-      let yearJackpot = false;
-      let yearWins = 0;
-
-      const cardsHtml = months.map(ym => {
-        const mDraws = draws.filter(d => (d.date || "").startsWith(ym));
-        let mCash = 0;
-        let mWins = 0;
-        let mJackpot = false;
-        let mWinningDraws = 0;
-
-        mDraws.forEach(draw => {
-          const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
-          const lines = getActiveLines(draw.date);
-          let drawHasWin = false;
-          lines.forEach(line => {
-            rounds.forEach(r => {
-              const res = evalRound(line.main, r, draw.date);
-              if (res.isWin) {
-                drawHasWin = true;
-                mWins += 1;
-                if (res.label === "Jackpot!") mJackpot = true;
-                else mCash += res.prize;
-              }
-            });
-          });
-          if (drawHasWin) mWinningDraws += 1;
-        });
-
-        yearCash += mCash;
-        yearWins += mWins;
-        if (mJackpot) yearJackpot = true;
-
-        return `
-          <div class="year-month-card">
-            <div class="row-head">
-              <strong>${escapeHtml(formatMonthLabel(ym))}</strong>
-              <span class="prize">${mJackpot ? "Jackpot!" : `£${mCash.toLocaleString()}`}</span>
-            </div>
-            <div class="year-month-sub">
-              <span>${mDraws.length} draw${mDraws.length === 1 ? "" : "s"}</span>
-              <span>${mWinningDraws} winning draw${mWinningDraws === 1 ? "" : "s"}</span>
-              <span>${mWins} winning hit${mWins === 1 ? "" : "s"}</span>
-              <button class="btn-secondary btn-sm" type="button" data-jump-month="${escapeHtml(ym)}" style="margin-left:auto;">Open month</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-
-      container.innerHTML = cardsHtml;
-      container.querySelectorAll("button[data-jump-month]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const ym = btn.dataset.jumpMonth;
-          document.getElementById("month-select").value = ym;
-          renderMonthDraws(ym);
-        });
-      });
-
-      document.getElementById("month-draw-count").textContent =
-        `${draws.length} draws · ${yearWins} winning hit${yearWins === 1 ? "" : "s"}`;
-      document.getElementById("month-total").textContent =
-        yearJackpot ? "Year total: Jackpot!" : `Year total: £${yearCash.toLocaleString()}`;
-    }
-
-    function renderMonthDraws(ym) {
-      const container = document.getElementById("month-draws-list");
-      if (ym === "ALL_YEAR") {
-        renderFullYearSummary(container);
-        return;
-      }
-      const monthDraws = draws.filter(d => (d.date || "").startsWith(ym));
-      document.getElementById("month-draw-count").textContent =
-        `${monthDraws.length} draw${monthDraws.length === 1 ? "" : "s"}`;
-
-      // lines resolved per draw date inside loop to respect Wed/Sat playDays
-      let monthCash = 0;
-      let monthJackpot = false;
-
+    function buildDrawsHtml(monthDraws) {
       if (!monthDraws.length) {
-        container.innerHTML = `<div class="card meta">No draws found for this month.</div>`;
-        document.getElementById("month-total").textContent = "";
-        return;
+        return `<div class="meta">No draws found for this month.</div>`;
       }
-
-      container.innerHTML = monthDraws.map(draw => {
+      return monthDraws.map(draw => {
         const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
         let drawCash = 0;
         let drawJackpot = false;
@@ -1171,9 +1092,6 @@
               ${roundsHtml}
             </div>`;
         }).filter(Boolean).join("");
-
-        monthCash += drawCash;
-        if (drawJackpot) monthJackpot = true;
 
         let pillClass = "none";
         let pillText = "0 matched";
@@ -1221,7 +1139,111 @@
           </details>
         `;
       }).join("");
+    }
 
+    function renderFullYearSummary(container) {
+      const currentYear = String(new Date().getFullYear());
+      const yearDraws = draws.filter(d => (d.date || "").startsWith(currentYear));
+      const sourceDraws = yearDraws.length ? yearDraws : draws;
+      const months = [...new Set(sourceDraws.map(d => (d.date || "").slice(0, 7)).filter(Boolean))];
+      if (!months.length) {
+        container.innerHTML = `<div class="card meta">No draws found for the year.</div>`;
+        document.getElementById("month-draw-count").textContent = "";
+        document.getElementById("month-total").textContent = "";
+        return;
+      }
+
+      let yearCash = 0;
+      let yearJackpot = false;
+      let yearWins = 0;
+
+      const cardsHtml = months.map(ym => {
+        const mDraws = sourceDraws.filter(d => (d.date || "").startsWith(ym));
+        let mCash = 0;
+        let mWins = 0;
+        let mJackpot = false;
+        let mWinningDraws = 0;
+
+        mDraws.forEach(draw => {
+          const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
+          const lines = getActiveLines(draw.date);
+          let drawHasWin = false;
+          lines.forEach(line => {
+            rounds.forEach(r => {
+              const res = evalRound(line.main, r, draw.date);
+              if (res.isWin) {
+                drawHasWin = true;
+                mWins += 1;
+                if (res.label === "Jackpot!") mJackpot = true;
+                else mCash += res.prize;
+              }
+            });
+          });
+          if (drawHasWin) mWinningDraws += 1;
+        });
+
+        yearCash += mCash;
+        yearWins += mWins;
+        if (mJackpot) yearJackpot = true;
+
+        return `
+          <details class="year-month-card">
+            <summary>
+              <div class="row-head">
+                <strong>${escapeHtml(formatMonthLabel(ym))}</strong>
+                <div class="draw-summary-right">
+                  <span class="prize">${mJackpot ? "Jackpot!" : `£${mCash.toLocaleString()}`}</span>
+                  <span class="caret">▼</span>
+                </div>
+              </div>
+              <div class="year-month-sub">
+                <span>${mDraws.length} draw${mDraws.length === 1 ? "" : "s"}</span>
+                <span>${mWinningDraws} winning draw${mWinningDraws === 1 ? "" : "s"}</span>
+                <span>${mWins} winning hit${mWins === 1 ? "" : "s"}</span>
+              </div>
+            </summary>
+            <div class="year-month-body">
+              ${buildDrawsHtml(mDraws)}
+            </div>
+          </details>
+        `;
+      }).join("");
+
+      container.innerHTML = cardsHtml;
+
+      document.getElementById("month-draw-count").textContent =
+        `${sourceDraws.length} draws · ${yearWins} winning hit${yearWins === 1 ? "" : "s"}`;
+      document.getElementById("month-total").textContent =
+        yearJackpot ? "Year total: Jackpot!" : `Year total: £${yearCash.toLocaleString()}`;
+    }
+
+    function renderMonthDraws(ym) {
+      const container = document.getElementById("month-draws-list");
+      if (ym === "ALL_YEAR") {
+        renderFullYearSummary(container);
+        return;
+      }
+      const monthDraws = draws.filter(d => (d.date || "").startsWith(ym));
+      document.getElementById("month-draw-count").textContent =
+        `${monthDraws.length} draw${monthDraws.length === 1 ? "" : "s"}`;
+
+      let monthCash = 0;
+      let monthJackpot = false;
+      monthDraws.forEach(draw => {
+        const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
+        const lines = getActiveLines(draw.date);
+        lines.forEach(line => {
+          rounds.forEach(r => {
+            const res = evalRound(line.main, r, draw.date);
+            if (res.isWin) {
+              if (res.label === "Jackpot!") monthJackpot = true;
+              else monthCash += res.prize;
+            }
+          });
+        });
+      });
+
+      container.innerHTML = buildDrawsHtml(monthDraws);
       document.getElementById("month-total").textContent =
         monthJackpot ? "Month total: Jackpot!" : `Month total: £${monthCash.toLocaleString()}`;
     }
