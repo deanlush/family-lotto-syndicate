@@ -25,6 +25,7 @@ jobs:
           from datetime import datetime, timezone
 
           START_DATE = "2018-01-01"
+          MAX_BREAKDOWN_ATTEMPTS = 5
           HEADERS = {
               "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
               "Accept": "application/xml,text/xml,text/html,*/*;q=0.8",
@@ -39,29 +40,38 @@ jobs:
                       continue
               return None
 
-          def fetch_rolldown_info(draw_num):
-              """Fetch official prize breakdown page for a draw number and extract rolldown overrides if present."""
+          def fetch_rolldown_info(draw_num, prev_attempts=0):
+              """Fetch official draw-details page and extract rolldown overrides if present."""
               if not draw_num:
                   return None
-              url = f"https://www.national-lottery.co.uk/results/lotto/draw-history/prize-breakdown/{draw_num}"
+              attempts = prev_attempts + 1
+              url = f"https://www.national-lottery.co.uk/results/lotto/draw-details?drawNo={draw_num}"
               req = urllib.request.Request(url, headers=HEADERS)
               try:
                   with urllib.request.urlopen(req, timeout=20) as resp:
                       html = resp.read().decode("utf-8", errors="ignore")
               except Exception as e:
-                  print(f"Warning: could not fetch breakdown for draw {draw_num}: {e}")
-                  return {"pendingBreakdown": True}
+                  print(f"Warning: could not fetch breakdown for draw {draw_num} (attempt {attempts}): {e}")
+                  return {
+                      "pendingBreakdown": attempts < MAX_BREAKDOWN_ATTEMPTS,
+                      "breakdownAttempts": attempts,
+                  }
 
-              # Check if breakdown is published yet
-              if "Prize breakdown" not in html and "Match 3" not in html:
-                  return {"pendingBreakdown": True}
+              if "Match 3" not in html and "Prize breakdown" not in html:
+                  return {
+                      "pendingBreakdown": attempts < MAX_BREAKDOWN_ATTEMPTS,
+                      "breakdownAttempts": attempts,
+                  }
 
               is_rolldown = bool(re.search(r"(roll\s*down|must\s*be\s*won)", html, re.I))
               if not is_rolldown:
-                  return {"isRolldown": False, "pendingBreakdown": False}
+                  return {
+                      "isRolldown": False,
+                      "pendingBreakdown": False,
+                      "breakdownAttempts": attempts,
+                  }
 
               overrides = {}
-              # Extract Match 2 and Match 3 prize values from HTML (e.g. £5, £35)
               for tier, pattern in [
                   ("2", r"Match\s*2[^£]{0,120}£([\d,]+)"),
                   ("3", r"Match\s*3[^£]{0,120}£([\d,]+)"),
@@ -73,7 +83,8 @@ jobs:
               return {
                   "isRolldown": True,
                   "type": "must_be_won",
-                  "pendingBreakdown": len(overrides) == 0,
+                  "pendingBreakdown": len(overrides) == 0 and attempts < MAX_BREAKDOWN_ATTEMPTS,
+                  "breakdownAttempts": attempts,
                   "tierOverrides": overrides if overrides else None,
               }
 
@@ -130,7 +141,6 @@ jobs:
                       "drawNumber": int(draw_num_raw) if draw_num_raw.isdigit() else existing_draw.get("drawNumber"),
                       "date": dt,
                       "rounds": rounds,
-                      # Preserve any previously saved rolldown data
                       **({"rolldown": existing_draw["rolldown"]} if "rolldown" in existing_draw else {}),
                   }
                   updated_dates.add(dt)
@@ -139,9 +149,13 @@ jobs:
           # 3) Check breakdown pages for newly updated draws or any pending ones
           for dt, draw in draws_by_date.items():
               rd = draw.get("rolldown", {})
-              needs_check = (dt in updated_dates and "rolldown" not in draw) or rd.get("pendingBreakdown")
+              attempts = rd.get("breakdownAttempts", 0)
+              needs_check = (
+                  (dt in updated_dates and "rolldown" not in draw)
+                  or (rd.get("pendingBreakdown") and attempts < MAX_BREAKDOWN_ATTEMPTS)
+              )
               if needs_check and draw.get("drawNumber"):
-                  info = fetch_rolldown_info(draw["drawNumber"])
+                  info = fetch_rolldown_info(draw["drawNumber"], attempts)
                   if info:
                       draw["rolldown"] = info
                       print(f"Rolldown check for {dt} (#{draw['drawNumber']}): {info}")
