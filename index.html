@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Family Lotto Syndicate Checker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
   <style>
     :root {
       --bg: #0f172a; --card: #1e293b; --border: #334155;
@@ -348,14 +350,10 @@
         <div class="accordion-body">
           <form id="player-form">
             <input type="hidden" id="player-edit-id" value="" />
-            <div class="form-grid">
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
               <label class="field">
                 Name
                 <input id="player-name" type="text" placeholder="e.g. Alex" required />
-              </label>
-              <label class="field">
-                Joined / Active From
-                <input id="player-joined" type="date" value="2026-01-01" />
               </label>
               <label class="field">
                 Draw Days
@@ -366,8 +364,18 @@
                 </select>
               </label>
             </div>
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr; margin-top:0.75rem;">
+              <label class="field">
+                Start Date
+                <input id="player-joined" type="date" value="2026-01-01" />
+              </label>
+              <label class="field">
+                End Date
+                <input id="player-end" type="date" value="" />
+              </label>
+            </div>
             <label class="field" style="margin-top:0.75rem;">
-              Player Numbers (6 numbers, 1–59, optional)
+              Player Numbers (6 numbers, 1–59)
               <input id="player-numbers" type="text" placeholder="e.g. 4 12 23 35 41 58" />
             </label>
             <div class="controls" style="margin-top:0.75rem;">
@@ -419,8 +427,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.7";
-    const PAGE_UPDATED_ISO = "2026-12-29T08:36:00Z";
+    const APP_VERSION = "v1.8";
+    const PAGE_UPDATED_ISO = "2026-12-29T10:11:00Z";
     const TWO_ROUND_START = "2026-06-10";
 
     // June 2026 two-round rules vs pre-June 2026 one-round rules
@@ -499,6 +507,7 @@
           id: p.id || `player-${i + 1}`,
           name: p.name || `Player ${i + 1}`,
           joinedDate: p.joinedDate || "2026-01-01",
+          endDate: p.endDate || "",
           shares: Number(p.shares) > 0 ? Number(p.shares) : 1,
           active: p.active !== false,
           playDays: p.playDays || "both",
@@ -510,6 +519,7 @@
           id: `player-${i + 1}`,
           name: typeof m === "string" ? m : (m.name || `Player ${i + 1}`),
           joinedDate: "2026-01-01",
+          endDate: "",
           shares: 1,
           active: true,
           playDays: "both",
@@ -552,8 +562,11 @@
     }
 
     function playsOnDrawDate(player, drawDate) {
+      if (!drawDate) return true;
+      if (player.joinedDate && drawDate < player.joinedDate) return false;
+      if (player.endDate && drawDate > player.endDate) return false;
       const pd = player.playDays || "both";
-      if (pd === "both" || !drawDate) return true;
+      if (pd === "both") return true;
       const d = new Date(`${drawDate}T12:00:00`);
       if (isNaN(d.getTime())) return true;
       const dow = d.getDay(); // 3 = Wednesday, 6 = Saturday
@@ -593,7 +606,7 @@
               <div>
                 <strong>${escapeHtml(p.name)}</strong>
                 ${p.active ? "" : `<span class="meta">(Inactive)</span>`}
-                <div class="meta">Joined: ${escapeHtml(p.joinedDate || "—")} · ${escapeHtml(formatPlayDays(p.playDays))}</div>
+                <div class="meta">${escapeHtml(p.joinedDate || "—")}${p.endDate ? ` to ${escapeHtml(p.endDate)}` : ""} · ${escapeHtml(formatPlayDays(p.playDays))}</div>
               </div>
               <div class="row-actions">
                 <button class="btn-secondary btn-sm" type="button" data-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
@@ -619,6 +632,7 @@
       document.getElementById("player-edit-id").value = p.id;
       document.getElementById("player-name").value = p.name;
       document.getElementById("player-joined").value = p.joinedDate || "2026-01-01";
+      document.getElementById("player-end").value = p.endDate || "";
       document.getElementById("player-days").value = p.playDays || "both";
       document.getElementById("player-numbers").value = Array.isArray(p.numbers) ? p.numbers.join(" ") : "";
       document.getElementById("player-form-title").textContent = "Edit Player";
@@ -635,6 +649,7 @@
       document.getElementById("player-edit-id").value = "";
       document.getElementById("player-form").reset();
       document.getElementById("player-joined").value = "2026-01-01";
+      document.getElementById("player-end").value = "";
       document.getElementById("player-days").value = "both";
       document.getElementById("player-numbers").value = "";
       document.getElementById("player-form-title").textContent = "Add Player";
@@ -668,6 +683,7 @@
       const editId = document.getElementById("player-edit-id").value;
       const name = document.getElementById("player-name").value.trim();
       const joinedDate = document.getElementById("player-joined").value || "2026-01-01";
+      const endDate = document.getElementById("player-end").value || "";
       const playDays = document.getElementById("player-days").value || "both";
       const shares = 1;
       const active = true;
@@ -677,16 +693,20 @@
         showPlayerFeedback("Name is required.", true);
         return;
       }
+      if (endDate && endDate < joinedDate) {
+        showPlayerFeedback("End date cannot be before start date.", true);
+        return;
+      }
       if (numbers === null) {
         showPlayerFeedback("Enter either 6 numbers (1–59) or leave blank.", true);
         return;
       }
 
       if (editId) {
-        players = players.map(p => p.id === editId ? { ...p, name, joinedDate, playDays, shares: 1, active: true, numbers } : p);
+        players = players.map(p => p.id === editId ? { ...p, name, joinedDate, endDate, playDays, shares: 1, active: true, numbers } : p);
         showPlayerFeedback("Player updated.");
       } else {
-        players.push({ id: `player-${Date.now()}`, name, joinedDate, playDays, shares: 1, active: true, numbers });
+        players.push({ id: `player-${Date.now()}`, name, joinedDate, endDate, playDays, shares: 1, active: true, numbers });
         showPlayerFeedback("Player added.");
       }
 
