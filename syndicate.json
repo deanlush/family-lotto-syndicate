@@ -14,7 +14,8 @@
     "Katie",
     "Chris (old2)",
     "Michelle (old2)",
-    "Chris"
+    "Chris",
+    "Michelle"
   ],
   "players": [
     {
@@ -227,6 +228,23 @@
       "joinedDate": "2022-01-07",
       "endDate": "",
       "playDays": "wed",
+      "shares": 1,
+      "active": true,
+      "numbers": [
+        12,
+        20,
+        25,
+        32,
+        41,
+        48
+      ]
+    },
+    {
+      "id": "player-1798541200169",
+      "name": "Michelle",
+      "joinedDate": "2022-01-07",
+      "endDate": "",
+      "playDays": "sat",
       "shares": 1,
       "active": true,
       "numbers": [
