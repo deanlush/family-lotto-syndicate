@@ -279,10 +279,17 @@
     .bar-chart { display: flex; flex-direction: column; gap: 0.55rem; }
     .bar-row { display: grid; grid-template-columns: minmax(90px, 130px) 1fr auto; gap: 0.65rem; align-items: center; font-size: 0.88rem; }
     .bar-label { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bar-track { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; height: 0.8rem; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); min-width: 2px; transition: width 0.2s ease; }
+    .bar-track { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; height: 0.8rem; overflow: hidden; display: flex; }
+    .bar-fill { height: 100%; background: var(--accent); min-width: 2px; transition: width 0.2s ease; }
+    .bar-fill:first-child { border-top-left-radius: 999px; border-bottom-left-radius: 999px; }
+    .bar-fill:last-child { border-top-right-radius: 999px; border-bottom-right-radius: 999px; }
     .bar-fill.green { background: var(--hit); }
     .bar-fill.bonus { background: var(--bonus); }
+    .bar-fill.ld { background: rgba(56, 189, 248, 0.38); }
+    .bar-legend { display: flex; gap: 0.85rem; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); margin-top: 0.5rem; }
+    .bar-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .bar-swatch { width: 0.7rem; height: 0.7rem; border-radius: 3px; display: inline-block; background: var(--accent); }
+    .bar-swatch.ld { background: rgba(56, 189, 248, 0.38); }
     .bar-value { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.84rem; text-align: right; min-width: 3.5rem; }
 
     .version-footer {
@@ -589,8 +596,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.21";
-    const PAGE_UPDATED_ISO = "2026-12-29T22:40:00Z";
+    const APP_VERSION = "v1.22";
+    const PAGE_UPDATED_ISO = "2026-12-29T22:59:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -1678,12 +1685,23 @@
         }
         const maxVal = Math.max(...activeRows.map(r => r[valueKey]), 1);
         el.innerHTML = activeRows.map(r => {
-          const pct = Math.max(2, (r[valueKey] / maxVal) * 100);
-          const fillCls = r.fill !== undefined ? r.fill : defaultFill;
+          let innerBars = "";
+          if (Array.isArray(r.segments) && r.segments.length) {
+            innerBars = r.segments
+              .filter(seg => seg.val > 0)
+              .map(seg => {
+                const segPct = (seg.val / maxVal) * 100;
+                return `<div class="bar-fill ${seg.fill || ''}" style="width:${segPct.toFixed(1)}%;"></div>`;
+              }).join("");
+          } else {
+            const pct = Math.max(2, (r[valueKey] / maxVal) * 100);
+            const fillCls = r.fill !== undefined ? r.fill : defaultFill;
+            innerBars = `<div class="bar-fill ${fillCls}" style="width:${pct.toFixed(1)}%;"></div>`;
+          }
           return `
             <div class="bar-row">
               <div class="bar-label" title="${escapeHtml(r.label)}">${escapeHtml(r.label)}</div>
-              <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${pct.toFixed(1)}%;"></div></div>
+              <div class="bar-track">${innerBars}</div>
               <div class="bar-value">${escapeHtml(formatVal(r))}</div>
             </div>
           `;
@@ -1694,13 +1712,40 @@
       const byWins = pList
         .slice()
         .sort((a, b) => b.wins - a.wins || b.cash - a.cash || a.name.localeCompare(b.name))
-        .map(p => ({ label: p.name, val: p.wins, luckyDips: p.luckyDips }));
+        .map(p => {
+          const cashWins = Math.max(0, p.wins - p.luckyDips);
+          return {
+            label: p.name,
+            val: p.wins,
+            cashWins,
+            luckyDips: p.luckyDips,
+            segments: [
+              { val: cashWins, fill: "" },
+              { val: p.luckyDips, fill: "ld" }
+            ]
+          };
+        });
       renderBarChart(
         "pot-chart-wins",
         byWins,
         "val",
-        r => `${r.val}${r.luckyDips ? ` (${r.luckyDips} LD)` : ""}`
+        r => {
+          if (r.luckyDips > 0) {
+            return `${r.cashWins} win${r.cashWins === 1 ? "" : "s"} + ${r.luckyDips} LD${r.luckyDips === 1 ? "" : "s"}`;
+          }
+          return `${r.cashWins} win${r.cashWins === 1 ? "" : "s"}`;
+        }
       );
+      if (byWins.some(r => r.luckyDips > 0)) {
+        const winsEl = document.getElementById("pot-chart-wins");
+        if (winsEl) {
+          winsEl.innerHTML += `
+            <div class="bar-legend">
+              <span class="bar-legend-item"><span class="bar-swatch"></span>Cash wins</span>
+              <span class="bar-legend-item"><span class="bar-swatch ld"></span>Lucky Dips</span>
+            </div>`;
+        }
+      }
 
       const byValue = pList
         .slice()
