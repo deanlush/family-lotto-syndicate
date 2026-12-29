@@ -22,7 +22,6 @@
     h2 { margin: 0 0 0.75rem; font-size: 1.1rem; }
     .meta { color: var(--muted); font-size: 0.875rem; }
 
-    /* Tabs menu */
     .tabs {
       display: flex; gap: 0.5rem; margin-bottom: 1rem;
       background: var(--card); padding: 0.35rem; border-radius: 12px; border: 1px solid var(--border);
@@ -109,7 +108,6 @@
       <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="players">Players</button>
     </nav>
 
-    <!-- RESULTS TAB -->
     <section id="tab-results" class="tab-panel active" role="tabpanel">
       <div class="card">
         <div class="controls">
@@ -118,7 +116,8 @@
           <span id="draw-count" class="meta"></span>
           <span id="draw-total" class="prize" style="margin-left:auto;"></span>
         </div>
-        <div id="draw-numbers" style="margin-top:0.75rem;"></div>
+        <div id="draw-rounds-note" class="note" style="margin-top:0.5rem;"></div>
+        <div id="draw-numbers" style="margin-top:0.5rem;"></div>
       </div>
 
       <div class="card">
@@ -137,7 +136,6 @@
       </details>
     </section>
 
-    <!-- PLAYERS TAB -->
     <section id="tab-players" class="tab-panel" role="tabpanel">
       <div class="card">
         <div class="row-head" style="margin-bottom:0.75rem;">
@@ -205,7 +203,6 @@
     let players = [];
     let draws = [];
 
-    /* ---- Tab Navigation ---- */
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.tab;
@@ -220,7 +217,6 @@
       });
     });
 
-    /* ---- Helpers ---- */
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, ch => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -275,7 +271,6 @@
       setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2500);
     }
 
-    /* ---- Players CRUD ---- */
     function renderPlayers() {
       const listEl = document.getElementById("players-list");
       document.getElementById("player-count").textContent = players.length;
@@ -364,8 +359,7 @@
         players = players.map(p => p.id === editId ? { ...p, name, joinedDate, shares, active } : p);
         showPlayerFeedback("Player updated.");
       } else {
-        const newId = `player-${Date.now()}`;
-        players.push({ id: newId, name, joinedDate, shares, active });
+        players.push({ id: `player-${Date.now()}`, name, joinedDate, shares, active });
         showPlayerFeedback("Player added.");
       }
 
@@ -411,7 +405,6 @@
       showPlayerFeedback("Reset to repo syndicate.json.");
     });
 
-    /* ---- Results Rendering ---- */
     function evalRound(lineMain, round) {
       const mainSet = new Set(round.main);
       const matches = lineMain.filter(n => mainSet.has(n));
@@ -434,8 +427,14 @@
     }
 
     function renderDraw(draw) {
+      const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
+      const noteEl = document.getElementById("draw-rounds-note");
+      noteEl.textContent = rounds.length === 1
+        ? "Showing 1 round in results.json (re-run the workflow after updating to two-round XML parsing if Round 2 is missing)."
+        : `Showing ${rounds.length} rounds for this draw.`;
+
       const drawEl = document.getElementById("draw-numbers");
-      drawEl.innerHTML = draw.rounds.map(r => `
+      drawEl.innerHTML = rounds.map(r => `
         <div class="round-box">
           <strong>Round ${r.round}:</strong>
           ${renderBalls(r.main, new Set(), r.bonus)}
@@ -448,7 +447,7 @@
       const lines = (syndicate && syndicate.lines) ? syndicate.lines : [];
 
       listEl.innerHTML = lines.map(line => {
-        const evals = draw.rounds.map(r => ({ round: r.round, res: evalRound(line.main, r) }));
+        const evals = rounds.map(r => ({ round: r.round, res: evalRound(line.main, r) }));
         const lineCash = evals.reduce((s, e) => s + e.res.prize, 0);
         const lineJackpot = evals.some(e => e.res.label === "Jackpot!");
         totalCash += lineCash;
@@ -456,10 +455,11 @@
 
         const roundsHtml = evals.map(e => {
           const hitSet = new Set(e.res.matches);
+          const roundObj = rounds.find(x => x.round === e.round);
           return `
             <div class="round-box">
-              <strong>R${e.round}:</strong> ${e.res.label}
-              ${renderBalls(line.main, hitSet, e.res.bonusHit ? draw.rounds.find(x => x.round === e.round).bonus : null)}
+              <strong>Round ${e.round}:</strong> ${e.res.label}
+              ${renderBalls(line.main, hitSet, e.res.bonusHit && roundObj ? roundObj.bonus : null)}
             </div>`;
         }).join("");
 
@@ -477,7 +477,6 @@
         hasJackpot ? "Total: Jackpot!" : `Total: £${totalCash.toLocaleString()}`;
     }
 
-    /* ---- Data Loading ---- */
     async function loadData(bustCache = false) {
       const refreshBtn = document.getElementById("refresh-btn");
       const updatedEl = document.getElementById("updated-at");
