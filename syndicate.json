@@ -6,254 +6,274 @@
     "Paula",
     "Ian",
     "Clare",
-    "Chris (old1)",
-    "Michelle (old1)",
+    "Chris",
+    "Michelle",
     "Neville",
     "Mavis",
     "Dean",
-    "Katie",
-    "Chris (old2)",
-    "Michelle (old2)",
-    "Chris",
-    "Michelle"
+    "Katie"
   ],
   "players": [
     {
-      "id": "player-1",
+      "id": "darren",
       "name": "Darren",
-      "joinedDate": "2016-02-03",
-      "endDate": "",
       "shares": 1,
       "active": true,
-      "playDays": "wed",
-      "numbers": [
-        13,
-        16,
-        43,
-        32,
-        41,
-        52
+      "periods": [
+        {
+          "from": "2016-02-03",
+          "to": null,
+          "playDays": "wed",
+          "numbers": [
+            13,
+            16,
+            43,
+            32,
+            41,
+            52
+          ]
+        }
       ]
     },
     {
-      "id": "player-2",
+      "id": "paula",
       "name": "Paula",
-      "joinedDate": "2016-02-06",
-      "endDate": "",
       "shares": 1,
       "active": true,
-      "playDays": "sat",
-      "numbers": [
-        15,
-        20,
-        18,
-        33,
-        46,
-        59
+      "periods": [
+        {
+          "from": "2016-02-06",
+          "to": null,
+          "playDays": "sat",
+          "numbers": [
+            15,
+            20,
+            18,
+            33,
+            46,
+            59
+          ]
+        }
       ]
     },
     {
-      "id": "player-3",
+      "id": "ian",
       "name": "Ian",
-      "joinedDate": "2016-02-03",
-      "endDate": "",
       "shares": 1,
       "active": true,
-      "playDays": "wed",
-      "numbers": [
-        11,
-        13,
-        27,
-        31,
-        46,
-        53
+      "periods": [
+        {
+          "from": "2016-02-03",
+          "to": null,
+          "playDays": "wed",
+          "numbers": [
+            11,
+            13,
+            27,
+            31,
+            46,
+            53
+          ]
+        }
       ]
     },
     {
-      "id": "player-4",
+      "id": "clare",
       "name": "Clare",
-      "joinedDate": "2016-02-06",
-      "endDate": "",
       "shares": 1,
       "active": true,
-      "playDays": "sat",
-      "numbers": [
-        10,
-        12,
-        17,
-        18,
-        47,
-        50
+      "periods": [
+        {
+          "from": "2016-02-06",
+          "to": null,
+          "playDays": "sat",
+          "numbers": [
+            10,
+            12,
+            17,
+            18,
+            47,
+            50
+          ]
+        }
       ]
     },
     {
-      "id": "player-5",
-      "name": "Chris (old1)",
-      "joinedDate": "2016-02-03",
-      "endDate": "2018-01-12",
-      "shares": 1,
-      "active": true,
-      "playDays": "wed",
-      "numbers": [
-        6,
-        9,
-        14,
-        31,
-        34,
-        47
-      ]
-    },
-    {
-      "id": "player-6",
-      "name": "Michelle (old1)",
-      "joinedDate": "2016-02-06",
-      "endDate": "2018-01-12",
-      "shares": 1,
-      "active": true,
-      "playDays": "sat",
-      "numbers": [
-        6,
-        9,
-        14,
-        31,
-        34,
-        47
-      ]
-    },
-    {
-      "id": "player-7",
-      "name": "Neville",
-      "joinedDate": "2016-02-03",
-      "endDate": "",
-      "shares": 1,
-      "active": true,
-      "playDays": "wed",
-      "numbers": [
-        3,
-        7,
-        14,
-        33,
-        40,
-        57
-      ]
-    },
-    {
-      "id": "player-8",
-      "name": "Mavis",
-      "joinedDate": "2016-02-06",
-      "endDate": "",
-      "shares": 1,
-      "active": true,
-      "playDays": "sat",
-      "numbers": [
-        10,
-        14,
-        17,
-        48,
-        52,
-        53
-      ]
-    },
-    {
-      "id": "player-9",
-      "name": "Dean",
-      "joinedDate": "2016-02-03",
-      "endDate": "",
-      "shares": 1,
-      "active": true,
-      "playDays": "wed",
-      "numbers": [
-        5,
-        9,
-        16,
-        17,
-        24,
-        43
-      ]
-    },
-    {
-      "id": "player-10",
-      "name": "Katie",
-      "joinedDate": "2016-02-06",
-      "endDate": "",
-      "shares": 1,
-      "active": true,
-      "playDays": "sat",
-      "numbers": [
-        7,
-        9,
-        16,
-        27,
-        35,
-        42
-      ]
-    },
-    {
-      "id": "player-1798541047704",
-      "name": "Chris (old2)",
-      "joinedDate": "2018-01-13",
-      "endDate": "2022-01-06",
-      "shares": 1,
-      "active": true,
-      "playDays": "wed",
-      "numbers": [
-        9,
-        15,
-        21,
-        31,
-        47,
-        52
-      ]
-    },
-    {
-      "id": "player-1798541108596",
-      "name": "Michelle (old2)",
-      "joinedDate": "2018-01-13",
-      "endDate": "2022-01-06",
-      "shares": 1,
-      "active": true,
-      "playDays": "sat",
-      "numbers": [
-        9,
-        15,
-        21,
-        31,
-        47,
-        52
-      ]
-    },
-    {
-      "id": "player-1798542272943",
+      "id": "chris",
       "name": "Chris",
-      "joinedDate": "2022-01-07",
-      "endDate": "",
       "shares": 1,
       "active": true,
-      "playDays": "wed",
-      "numbers": [
-        12,
-        20,
-        25,
-        32,
-        41,
-        48
+      "periods": [
+        {
+          "from": "2016-02-03",
+          "to": "2018-01-12",
+          "playDays": "wed",
+          "numbers": [
+            6,
+            9,
+            14,
+            31,
+            34,
+            47
+          ]
+        },
+        {
+          "from": "2018-01-13",
+          "to": "2022-01-06",
+          "playDays": "wed",
+          "numbers": [
+            9,
+            15,
+            21,
+            31,
+            47,
+            52
+          ]
+        },
+        {
+          "from": "2022-01-07",
+          "to": null,
+          "playDays": "wed",
+          "numbers": [
+            12,
+            20,
+            25,
+            32,
+            41,
+            48
+          ]
+        }
       ]
     },
     {
-      "id": "player-1798542334356",
+      "id": "michelle",
       "name": "Michelle",
-      "joinedDate": "2022-01-07",
-      "endDate": "",
       "shares": 1,
       "active": true,
-      "playDays": "sat",
-      "numbers": [
-        12,
-        20,
-        25,
-        32,
-        41,
-        48
+      "periods": [
+        {
+          "from": "2016-02-06",
+          "to": "2018-01-12",
+          "playDays": "sat",
+          "numbers": [
+            6,
+            9,
+            14,
+            31,
+            34,
+            47
+          ]
+        },
+        {
+          "from": "2018-01-13",
+          "to": "2022-01-06",
+          "playDays": "sat",
+          "numbers": [
+            9,
+            15,
+            21,
+            31,
+            47,
+            52
+          ]
+        },
+        {
+          "from": "2022-01-07",
+          "to": null,
+          "playDays": "sat",
+          "numbers": [
+            12,
+            20,
+            25,
+            32,
+            41,
+            48
+          ]
+        }
+      ]
+    },
+    {
+      "id": "neville",
+      "name": "Neville",
+      "shares": 1,
+      "active": true,
+      "periods": [
+        {
+          "from": "2016-02-03",
+          "to": null,
+          "playDays": "wed",
+          "numbers": [
+            3,
+            7,
+            14,
+            33,
+            40,
+            57
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mavis",
+      "name": "Mavis",
+      "shares": 1,
+      "active": true,
+      "periods": [
+        {
+          "from": "2016-02-06",
+          "to": null,
+          "playDays": "sat",
+          "numbers": [
+            10,
+            14,
+            17,
+            48,
+            52,
+            53
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dean",
+      "name": "Dean",
+      "shares": 1,
+      "active": true,
+      "periods": [
+        {
+          "from": "2016-02-03",
+          "to": null,
+          "playDays": "wed",
+          "numbers": [
+            5,
+            9,
+            16,
+            17,
+            24,
+            43
+          ]
+        }
+      ]
+    },
+    {
+      "id": "katie",
+      "name": "Katie",
+      "shares": 1,
+      "active": true,
+      "periods": [
+        {
+          "from": "2016-02-06",
+          "to": null,
+          "playDays": "sat",
+          "numbers": [
+            7,
+            9,
+            16,
+            27,
+            35,
+            42
+          ]
+        }
       ]
     }
   ],

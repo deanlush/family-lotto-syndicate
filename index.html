@@ -499,8 +499,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.15";
-    const PAGE_UPDATED_ISO = "2026-12-29T12:10:00Z";
+    const APP_VERSION = "v1.16";
+    const PAGE_UPDATED_ISO = "2026-12-29T13:09:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -744,12 +744,39 @@
       return "Wed & Sat";
     }
 
-    function playsOnDrawDate(player, drawDate) {
-      if (!drawDate) return true;
-      if (player.joinedDate && drawDate < player.joinedDate) return false;
-      if (player.endDate && drawDate > player.endDate) return false;
-      const pd = player.playDays || "both";
-      if (pd === "both") return true;
+    function normalizePlayerPeriods(player) {
+      if (Array.isArray(player.periods) && player.periods.length) {
+        return player.periods.map(per => ({
+          from: per.from || "",
+          to: per.to || "",
+          playDays: per.playDays || player.playDays || "both",
+          numbers: Array.isArray(per.numbers) ? per.numbers : []
+        }));
+      }
+      return [{
+        from: player.joinedDate || "",
+        to: player.endDate || "",
+        playDays: player.playDays || "both",
+        numbers: Array.isArray(player.numbers) ? player.numbers : []
+      }];
+    }
+
+    function getPeriodForDate(player, drawDate) {
+      const periods = normalizePlayerPeriods(player);
+      if (!drawDate) {
+        const today = new Date().toISOString().slice(0, 10);
+        return periods.find(per => (!per.from || today >= per.from) && (!per.to || today <= per.to))
+          || periods[periods.length - 1]
+          || null;
+      }
+      return periods.find(per => (!per.from || drawDate >= per.from) && (!per.to || drawDate <= per.to)) || null;
+    }
+
+    function playsOnDrawDate(player, drawDate, periodOverride = null) {
+      const period = periodOverride || getPeriodForDate(player, drawDate);
+      if (drawDate && !period) return false;
+      const pd = (period && period.playDays) || player.playDays || "both";
+      if (!drawDate || pd === "both") return true;
       const d = new Date(`${drawDate}T12:00:00`);
       if (isNaN(d.getTime())) return true;
       const dow = d.getDay(); // 3 = Wednesday, 6 = Saturday
@@ -759,23 +786,26 @@
     }
 
     function getActiveLines(drawDate = null) {
-      const hasPlayerNumbers = players.some(p => p.active && Array.isArray(p.numbers) && p.numbers.length === 6);
-      if (hasPlayerNumbers) {
-        return players
-          .filter(p => p.active && Array.isArray(p.numbers) && p.numbers.length === 6 && playsOnDrawDate(p, drawDate))
-          .map(p => ({ label: p.name, main: p.numbers }));
-      }
+      const lines = [];
+      players.forEach(p => {
+        if (p.active === false) return;
+        const period = getPeriodForDate(p, drawDate);
+        if (!period || !Array.isArray(period.numbers) || period.numbers.length !== 6) return;
+        if (!playsOnDrawDate(p, drawDate, period)) return;
+        lines.push({ label: p.name, main: period.numbers });
+      });
+      if (lines.length) return lines;
       return (syndicate && Array.isArray(syndicate.lines)) ? syndicate.lines : [];
     }
 
-    /* ---- Players Tab Rendering ---- */
     function getPlayerDateStatus(player) {
       const today = new Date().toISOString().slice(0, 10);
-      const started = !player.joinedDate || today >= player.joinedDate;
-      const notEnded = !player.endDate || today <= player.endDate;
-      const isActiveNow = player.active !== false && started && notEnded;
-      const rangeText = `${player.joinedDate || "—"}${player.endDate ? ` to ${player.endDate}` : ""}`;
-      return { isActiveNow, rangeText };
+      const periods = normalizePlayerPeriods(player);
+      const currentPeriod = periods.find(per => (!per.from || today >= per.from) && (!per.to || today <= per.to));
+      const isActiveNow = player.active !== false && Boolean(currentPeriod);
+      const latest = periods[periods.length - 1] || { from: "", to: "" };
+      const rangeText = `${latest.from || "—"}${latest.to ? ` to ${latest.to}` : " (current)"}`;
+      return { isActiveNow, rangeText, periods };
     }
 
     function renderPlayerRows(rows) {
@@ -791,7 +821,7 @@
             <div class="row-head">
               <div>
                 <strong>${escapeHtml(p.name)}</strong>
-                <div class="meta"><span class="${dateCls}">${escapeHtml(status.rangeText)}</span> · ${escapeHtml(formatPlayDays(p.playDays))}</div>
+                <div class="meta"><span class="${dateCls}">${escapeHtml(status.rangeText)}</span> · ${escapeHtml(formatPlayDays((status.periods[status.periods.length-1]||{}).playDays || p.playDays))}${status.periods.length > 1 ? ` · ${status.periods.length} line periods` : ""}</div>
               </div>
               ${isAdmin ? `
               <div class="row-actions">
@@ -1182,7 +1212,7 @@
     }
 
     function getDrawEvaluation(draw) {
-      const key = `${draw.date}|${players.length}`;
+      const sig = players.map(p => `${p.id || p.name}:${p.active !== false ? 1 : 0}:${(p.periods||[]).map(x=>`${x.from}-${x.to}-${(x.numbers||[]).join(",")}`).join("|") || (p.numbers||[]).join(",")}`).join(";"); const key = `${draw.date}|${sig}`;
       if (drawEvalCache.has(key)) return drawEvalCache.get(key);
       const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
       const lines = getActiveLines(draw.date);
