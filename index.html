@@ -325,6 +325,12 @@
         <table class="settings-table">
           <tbody>
             <tr>
+              <th>Prize guide</th>
+              <td>
+                <button id="open-prizes-btn" class="btn-secondary" type="button">Prize Guide</button>
+              </td>
+            </tr>
+            <tr>
               <th>Lottery data last updated on:</th>
               <td id="settings-data-updated">Loading…</td>
             </tr>
@@ -335,12 +341,6 @@
             <tr>
               <th>App build:</th>
               <td id="settings-page-updated">—</td>
-            </tr>
-            <tr>
-              <th>Prize breakdown:</th>
-              <td>
-                <button id="open-prizes-btn" class="btn-secondary" type="button">View Prize Guide</button>
-              </td>
             </tr>
             <tr>
               <th>Refresh data / clear cache</th>
@@ -454,7 +454,7 @@
         <h3 style="margin:0.25rem 0 0.5rem; font-size:0.95rem; color:var(--accent);">Current Rules (Two-Round Era · 10 Jun 2026+)</h3>
         <table class="settings-table" style="margin-bottom:1.25rem;">
           <tbody>
-            <tr><th>Match 6</th><td class="prize">Jackpot</td></tr>
+            <tr><th>Match 6</th><td class="prize">Jackpot (shared across rounds)</td></tr>
             <tr><th>Match 5 + Bonus Ball</th><td class="prize">£1,000,000</td></tr>
             <tr><th>Match 5</th><td>£1,000</td></tr>
             <tr><th>Match 4</th><td>£50</td></tr>
@@ -462,14 +462,25 @@
             <tr><th>Match 2</th><td>£1</td></tr>
           </tbody>
         </table>
-        <h3 style="margin:0.25rem 0 0.5rem; font-size:0.95rem; color:var(--muted);">Previous Rules (Pre-10 Jun 2026)</h3>
-        <table class="settings-table">
+        <h3 style="margin:0.25rem 0 0.5rem; font-size:0.95rem; color:var(--muted);">Fixed-Prize Era (21 Nov 2018 – 6 Jun 2026)</h3>
+        <table class="settings-table" style="margin-bottom:1.25rem;">
           <tbody>
             <tr><th>Match 6</th><td class="prize">Jackpot</td></tr>
             <tr><th>Match 5 + Bonus Ball</th><td class="prize">£1,000,000</td></tr>
             <tr><th>Match 5</th><td>£1,750</td></tr>
             <tr><th>Match 4</th><td>£140</td></tr>
             <tr><th>Match 3</th><td>£30</td></tr>
+            <tr><th>Match 2</th><td>Free Lucky Dip</td></tr>
+          </tbody>
+        </table>
+        <h3 style="margin:0.25rem 0 0.5rem; font-size:0.95rem; color:var(--muted);">Pre-Nov 2018 Era (Up to 17 Nov 2018)</h3>
+        <table class="settings-table">
+          <tbody>
+            <tr><th>Match 6</th><td class="prize">Jackpot</td></tr>
+            <tr><th>Match 5 + Bonus Ball</th><td class="prize">Est. £50,000</td></tr>
+            <tr><th>Match 5</th><td>Est. £1,000</td></tr>
+            <tr><th>Match 4</th><td>Est. £100</td></tr>
+            <tr><th>Match 3</th><td>£25</td></tr>
             <tr><th>Match 2</th><td>Free Lucky Dip</td></tr>
           </tbody>
         </table>
@@ -482,13 +493,18 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.13";
-    const PAGE_UPDATED_ISO = "2026-12-29T11:08:00Z";
+    const APP_VERSION = "v1.14";
+    const PAGE_UPDATED_ISO = "2026-12-29T11:22:00Z";
     const TWO_ROUND_START = "2026-06-10";
+    const FIXED_2018_START = "2018-11-21";
 
-    // June 2026 two-round rules vs pre-June 2026 one-round rules
+    // Historical UK Lotto tier tables
     const PRIZES_NEW = { 6: "Jackpot", 5: 1000, 4: 50, 3: 10, 2: 1 };
-    const PRIZES_OLD = { 6: "Jackpot", 5: 1750, 4: 140, 3: 30, 2: 0 };
+    const PRIZES_FIXED_2018 = { 6: "Jackpot", 5: 1750, 4: 140, 3: 30, 2: 0 };
+    const PRIZES_PRE_2018 = { 6: "Jackpot", 5: 1000, 4: 100, 3: 25, 2: 0 };
+
+    const drawEvalCache = new Map();
+    function invalidateDrawCache() { drawEvalCache.clear(); }
 
     const ADMIN_KEY_STORAGE = "lotto_syndicate_admin_cfg_v1";
     const GH_FILE_PATH = "syndicate.json";
@@ -834,6 +850,7 @@
     }
 
     function refreshViews() {
+      invalidateDrawCache();
       renderPlayers();
       if (draws.length) {
         renderMonthDraws(document.getElementById("month-select").value);
@@ -997,7 +1014,9 @@
 
     /* ---- Prize Evaluation ---- */
     function evalRound(lineMain, round, drawDate) {
-      const table = (drawDate && drawDate < TWO_ROUND_START) ? PRIZES_OLD : PRIZES_NEW;
+      const isTwoRound = !drawDate || drawDate >= TWO_ROUND_START;
+      const isPre2018 = drawDate && drawDate < FIXED_2018_START;
+      const table = isTwoRound ? PRIZES_NEW : (isPre2018 ? PRIZES_PRE_2018 : PRIZES_FIXED_2018);
       const mainSet = new Set(round.main);
       const matches = lineMain.filter(n => mainSet.has(n));
       const bonusHit = round.bonus !== null && lineMain.includes(round.bonus);
@@ -1006,12 +1025,14 @@
       if (matches.length === 6) {
         label = "Jackpot!"; isWin = true;
       } else if (matches.length === 5 && bonusHit) {
-        prize = 1000000; label = "£1,000,000 (5 + Bonus)"; isWin = true;
-      } else if (matches.length === 2 && drawDate && drawDate < TWO_ROUND_START) {
+        prize = isPre2018 ? 50000 : 1000000;
+        label = isPre2018 ? "Est. £50,000 (5 + Bonus)" : "£1,000,000 (5 + Bonus)";
+        isWin = true;
+      } else if (matches.length === 2 && !isTwoRound) {
         prize = 0; label = "Lucky Dip (Match 2)"; isWin = true;
       } else if (table[matches.length]) {
         prize = table[matches.length];
-        label = `£${prize.toLocaleString()} (Match ${matches.length})`;
+        label = `${isPre2018 && matches.length >= 4 ? "Est. " : ""}£${prize.toLocaleString()} (Match ${matches.length})`;
         isWin = true;
       }
 
@@ -1030,20 +1051,20 @@
     }
 
     /* ---- Results Tab: Month Selector + Expandable Draw List ---- */
-    function populateMonthSelect(previousMonth) {
+    function populateMonthSelect(previousYear) {
       const select = document.getElementById("month-select");
-      const months = [...new Set(draws.map(d => (d.date || "").slice(0, 7)).filter(Boolean))];
-      const options = [
-        `<option value="ALL_YEAR">Full Year (Monthly Summary)</option>`,
-        ...months.map(ym => `<option value="${ym}">${formatMonthLabel(ym)}</option>`)
-      ];
-      select.innerHTML = options.join("");
+      const years = [...new Set(draws.map(d => (d.date || "").slice(0, 4)).filter(Boolean))]
+        .sort((a, b) => b.localeCompare(a));
+      select.innerHTML = years.map(y => `<option value="${y}">${escapeHtml(y)}</option>`).join("");
       select.onchange = e => renderMonthDraws(e.target.value);
 
-      if (previousMonth && (previousMonth === "ALL_YEAR" || months.includes(previousMonth))) {
-        select.value = previousMonth;
-      } else if (months.length) {
-        select.value = "ALL_YEAR";
+      const currentYear = String(new Date().getFullYear());
+      if (previousYear && years.includes(previousYear)) {
+        select.value = previousYear;
+      } else if (years.includes(currentYear)) {
+        select.value = currentYear;
+      } else if (years.length) {
+        select.value = years[0];
       }
       return select.value;
     }
@@ -1141,10 +1162,36 @@
       }).join("");
     }
 
-    function renderFullYearSummary(container) {
-      const currentYear = String(new Date().getFullYear());
-      const yearDraws = draws.filter(d => (d.date || "").startsWith(currentYear));
-      const sourceDraws = yearDraws.length ? yearDraws : draws;
+    function getDrawEvaluation(draw) {
+      const key = `${draw.date}|${players.length}`;
+      if (drawEvalCache.has(key)) return drawEvalCache.get(key);
+      const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
+      const lines = getActiveLines(draw.date);
+      let cash = 0, hits = 0, luckyDips = 0, jackpot = false, matchedPlayersCount = 0;
+      const winners = [];
+
+      lines.forEach(line => {
+        const evals = rounds.map(r => ({ round: r, res: evalRound(line.main, r, draw.date) }));
+        const winningEvals = evals.filter(e => e.res.isWin);
+        if (!winningEvals.length) return;
+        matchedPlayersCount += 1;
+        winningEvals.forEach(e => {
+          hits += 1;
+          if (e.res.label === "Jackpot!") { jackpot = true; }
+          else if (e.res.label.startsWith("Lucky Dip")) { luckyDips += 1; }
+          else { cash += e.res.prize; }
+        });
+        winners.push({ label: line.label, winningEvals });
+      });
+
+      const result = { cash, hits, luckyDips, jackpot, matchedPlayersCount, winners };
+      drawEvalCache.set(key, result);
+      return result;
+    }
+
+    function renderFullYearSummary(container, selectedYear) {
+      const targetYear = selectedYear || String(new Date().getFullYear());
+      const sourceDraws = draws.filter(d => (d.date || "").startsWith(targetYear));
       const months = [...new Set(sourceDraws.map(d => (d.date || "").slice(0, 7)).filter(Boolean))];
       if (!months.length) {
         container.innerHTML = `<div class="card meta">No draws found for the year.</div>`;
@@ -1219,10 +1266,8 @@
 
     function renderMonthDraws(ym) {
       const container = document.getElementById("month-draws-list");
-      if (ym === "ALL_YEAR") {
-        renderFullYearSummary(container);
-        return;
-      }
+      renderFullYearSummary(container, ym);
+      return;
       const monthDraws = draws.filter(d => (d.date || "").startsWith(ym));
       document.getElementById("month-draw-count").textContent =
         `${monthDraws.length} draw${monthDraws.length === 1 ? "" : "s"}`;
@@ -1348,6 +1393,7 @@
           throw new Error("Failed to fetch JSON files.");
         }
         syndicate = await synRes.json();
+        invalidateDrawCache();
         repoPlayers = normalizePlayers(syndicate);
         loadPlayersState();
         renderPlayers();
