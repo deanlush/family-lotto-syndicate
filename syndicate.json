@@ -12,7 +12,8 @@
     "Mum",
     "Dean",
     "Katie",
-    "Chris (old2)"
+    "Chris (old2)",
+    "Michelle (old2)"
   ],
   "players": [
     {
@@ -191,6 +192,23 @@
       "joinedDate": "2018-01-13",
       "endDate": "2022-01-06",
       "playDays": "wed",
+      "shares": 1,
+      "active": true,
+      "numbers": [
+        9,
+        15,
+        21,
+        31,
+        47,
+        52
+      ]
+    },
+    {
+      "id": "player-1798541108596",
+      "name": "Michelle (old2)",
+      "joinedDate": "2018-01-13",
+      "endDate": "2022-01-06",
+      "playDays": "sat",
       "shares": 1,
       "active": true,
       "numbers": [
