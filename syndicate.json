@@ -13,7 +13,8 @@
     "Dean",
     "Katie",
     "Chris (old2)",
-    "Michelle (old2)"
+    "Michelle (old2)",
+    "Chris"
   ],
   "players": [
     {
@@ -218,6 +219,23 @@
         31,
         47,
         52
+      ]
+    },
+    {
+      "id": "player-1798542272943",
+      "name": "Chris",
+      "joinedDate": "2022-01-07",
+      "endDate": "",
+      "playDays": "wed",
+      "shares": 1,
+      "active": true,
+      "numbers": [
+        12,
+        20,
+        25,
+        32,
+        41,
+        48
       ]
     }
   ],
