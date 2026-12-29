@@ -1,16 +1,14 @@
 import json
 import os
-import re
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 START_DATE = "2018-01-01"
-TWO_ROUND_CUTOFF = "2026-06-10"
-MAX_BREAKDOWN_ATTEMPTS = 5
+ENABLE_BREAKDOWN_SCRAPE = False  # lottery.co.uk times out on GitHub Actions runners
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-    "Accept": "application/xml,text/xml,text/html,*/*;q=0.8",
+    "Accept": "application/xml,text/xml,*/*;q=0.8",
 }
 
 
@@ -22,59 +20,6 @@ def parse_date(raw_date):
         except ValueError:
             continue
     return None
-
-
-def fetch_rolldown_info(date_str, prev_attempts=0):
-    attempts = prev_attempts + 1
-    dt_obj = datetime.strptime(date_str, "%Y-%m-%d")
-    url = f"https://www.lottery.co.uk/lotto/results-{dt_obj.strftime('%d-%m-%Y')}"
-    req = urllib.request.Request(url, headers=HEADERS)
-    try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            status = getattr(resp, "status", resp.getcode())
-            html = resp.read().decode("utf-8", errors="ignore")
-    except Exception as e:
-        print(f"Warning: could not fetch lottery.co.uk breakdown for {date_str} (attempt {attempts}): {e}")
-        return {
-            "pendingBreakdown": attempts < MAX_BREAKDOWN_ATTEMPTS,
-            "breakdownAttempts": attempts,
-        }
-
-    overrides = {}
-    for tier, pattern in [
-        ("2", r"Match\s*2\s*</td>\s*<td[^>]*>\s*£([\d,]+)"),
-        ("3", r"Match\s*3\s*</td>\s*<td[^>]*>\s*£([\d,]+)"),
-    ]:
-        m = re.search(pattern, html, re.I | re.S)
-        if m:
-            overrides[tier] = int(m.group(1).replace(",", ""))
-
-    if not overrides:
-        title_m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
-        title = re.sub(r"\s+", " ", title_m.group(1)).strip() if title_m else "(no title)"
-        has_match3 = "match 3" in html.lower()
-        has_pound = ("£" in html) or ("&pound;" in html.lower())
-        print(
-            f"Diag {date_str}: status={status}, len={len(html)}, "
-            f"title={title!r}, has_match3={has_match3}, has_pound={has_pound}"
-        )
-        return {
-            "pendingBreakdown": attempts < MAX_BREAKDOWN_ATTEMPTS,
-            "breakdownAttempts": attempts,
-        }
-
-    if date_str >= TWO_ROUND_CUTOFF:
-        is_rolldown = (overrides.get("2", 1) > 1) or (overrides.get("3", 10) > 10)
-    else:
-        is_rolldown = (overrides.get("3", 30) > 30) or ("2" in overrides and overrides["2"] > 5)
-
-    return {
-        "isRolldown": is_rolldown,
-        "type": "must_be_won" if is_rolldown else "standard",
-        "pendingBreakdown": False,
-        "breakdownAttempts": attempts,
-        "tierOverrides": overrides if is_rolldown else None,
-    }
 
 
 def main():
@@ -96,7 +41,6 @@ def main():
     with urllib.request.urlopen(req, timeout=25) as resp:
         root = ET.fromstring(resp.read())
 
-    updated_dates = set()
     for game in root.findall(".//game"):
         draw_el = game.find("./draw")
         if draw_el is None:
@@ -117,27 +61,20 @@ def main():
 
         if rounds:
             existing_draw = draws_by_date.get(dt, {})
-            draws_by_date[dt] = {
+            entry = {
                 "drawNumber": int(draw_num_raw) if draw_num_raw.isdigit() else existing_draw.get("drawNumber"),
                 "date": dt,
                 "rounds": rounds,
-                **({"rolldown": existing_draw["rolldown"]} if "rolldown" in existing_draw else {}),
             }
-            updated_dates.add(dt)
-            print(f"Parsed draw {draw_num_raw} ({dt}) with {len(rounds)} round(s).")
+            if "rolldown" in existing_draw:
+                rd = dict(existing_draw["rolldown"])
+                if not ENABLE_BREAKDOWN_SCRAPE and rd.get("pendingBreakdown"):
+                    rd["pendingBreakdown"] = False
+                    rd["scrapeSkipped"] = "runner_timeout"
+                entry["rolldown"] = rd
 
-    for dt, draw in draws_by_date.items():
-        rd = draw.get("rolldown", {})
-        attempts = rd.get("breakdownAttempts", 0)
-        needs_check = (
-            (dt in updated_dates and "rolldown" not in draw)
-            or (rd.get("pendingBreakdown") and attempts < MAX_BREAKDOWN_ATTEMPTS)
-        )
-        if needs_check:
-            info = fetch_rolldown_info(dt, attempts)
-            if info:
-                draw["rolldown"] = info
-                print(f"Rolldown check for {dt} (#{draw.get('drawNumber')}): {info}")
+            draws_by_date[dt] = entry
+            print(f"Parsed draw {draw_num_raw} ({dt}) with {len(rounds)} round(s).")
 
     if not draws_by_date:
         raise RuntimeError(f"No draws found from XML >= {START_DATE}.")
