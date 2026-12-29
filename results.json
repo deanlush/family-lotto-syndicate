@@ -1,38 +1,10 @@
 {
-  "updatedAt": "2026-12-29T00:11:00.687850+00:00",
+  "game": "UK Lotto",
+  "updatedAt": "2026-12-29T11:39:00Z",
+  "source": "https://uk.lottonumbers.com/lotto/results/{year}",
+  "minDate": "2018-01-01",
   "draws": [
     {
-      "drawNumber": 3236,
-      "date": "2026-12-26",
-      "rounds": [
-        {
-          "round": 1,
-          "main": [
-            21,
-            23,
-            24,
-            32,
-            40,
-            46
-          ],
-          "bonus": 12
-        },
-        {
-          "round": 2,
-          "main": [
-            6,
-            14,
-            20,
-            31,
-            52,
-            58
-          ],
-          "bonus": 48
-        }
-      ]
-    },
-    {
-      "drawNumber": null,
       "date": "2026-12-19",
       "rounds": [
         {
@@ -62,7 +34,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-12-16",
       "rounds": [
         {
@@ -92,7 +63,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-12-12",
       "rounds": [
         {
@@ -122,7 +92,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-12-09",
       "rounds": [
         {
@@ -152,7 +121,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-12-05",
       "rounds": [
         {
@@ -182,7 +150,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-12-02",
       "rounds": [
         {
@@ -212,7 +179,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-11-28",
       "rounds": [
         {
@@ -242,7 +208,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-11-25",
       "rounds": [
         {
@@ -272,7 +237,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-11-21",
       "rounds": [
         {
@@ -302,7 +266,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-11-18",
       "rounds": [
         {
@@ -332,7 +295,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-11-14",
       "rounds": [
         {
@@ -362,7 +324,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-11-11",
       "rounds": [
         {
@@ -392,7 +353,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-11-07",
       "rounds": [
         {
@@ -422,7 +382,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-11-04",
       "rounds": [
         {
@@ -452,7 +411,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-10-31",
       "rounds": [
         {
@@ -482,7 +440,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-10-28",
       "rounds": [
         {
@@ -512,7 +469,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-10-24",
       "rounds": [
         {
@@ -542,7 +498,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-10-21",
       "rounds": [
         {
@@ -572,7 +527,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-10-17",
       "rounds": [
         {
@@ -602,7 +556,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-10-14",
       "rounds": [
         {
@@ -632,7 +585,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-10-10",
       "rounds": [
         {
@@ -662,7 +614,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-10-07",
       "rounds": [
         {
@@ -692,7 +643,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-10-03",
       "rounds": [
         {
@@ -722,7 +672,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-09-30",
       "rounds": [
         {
@@ -752,7 +701,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-09-26",
       "rounds": [
         {
@@ -782,7 +730,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-09-23",
       "rounds": [
         {
@@ -812,7 +759,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-09-19",
       "rounds": [
         {
@@ -842,7 +788,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-09-16",
       "rounds": [
         {
@@ -872,7 +817,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-09-12",
       "rounds": [
         {
@@ -902,7 +846,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-09-09",
       "rounds": [
         {
@@ -932,7 +875,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-09-05",
       "rounds": [
         {
@@ -962,7 +904,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-09-02",
       "rounds": [
         {
@@ -992,7 +933,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-08-29",
       "rounds": [
         {
@@ -1022,7 +962,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-08-26",
       "rounds": [
         {
@@ -1052,7 +991,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-08-22",
       "rounds": [
         {
@@ -1082,7 +1020,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-08-19",
       "rounds": [
         {
@@ -1112,7 +1049,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-08-15",
       "rounds": [
         {
@@ -1142,7 +1078,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-08-12",
       "rounds": [
         {
@@ -1172,7 +1107,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-08-08",
       "rounds": [
         {
@@ -1202,7 +1136,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-08-05",
       "rounds": [
         {
@@ -1232,7 +1165,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-08-01",
       "rounds": [
         {
@@ -1262,7 +1194,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-07-29",
       "rounds": [
         {
@@ -1292,7 +1223,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-07-25",
       "rounds": [
         {
@@ -1322,7 +1252,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-07-22",
       "rounds": [
         {
@@ -1352,7 +1281,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-07-18",
       "rounds": [
         {
@@ -1382,7 +1310,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-07-15",
       "rounds": [
         {
@@ -1412,7 +1339,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-07-11",
       "rounds": [
         {
@@ -1442,7 +1368,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-07-08",
       "rounds": [
         {
@@ -1472,7 +1397,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-07-04",
       "rounds": [
         {
@@ -1502,7 +1426,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-07-01",
       "rounds": [
         {
@@ -1532,7 +1455,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-06-27",
       "rounds": [
         {
@@ -1562,7 +1484,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-06-24",
       "rounds": [
         {
@@ -1592,7 +1513,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-06-20",
       "rounds": [
         {
@@ -1622,7 +1542,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-06-17",
       "rounds": [
         {
@@ -1652,7 +1571,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-06-13",
       "rounds": [
         {
@@ -1682,7 +1600,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-06-10",
       "rounds": [
         {
@@ -1712,7 +1629,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-06-06",
       "rounds": [
         {
@@ -1730,7 +1646,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-06-03",
       "rounds": [
         {
@@ -1748,7 +1663,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-05-30",
       "rounds": [
         {
@@ -1766,7 +1680,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-05-27",
       "rounds": [
         {
@@ -1784,7 +1697,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-05-23",
       "rounds": [
         {
@@ -1802,7 +1714,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-05-20",
       "rounds": [
         {
@@ -1820,7 +1731,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-05-16",
       "rounds": [
         {
@@ -1838,7 +1748,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-05-13",
       "rounds": [
         {
@@ -1856,7 +1765,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-05-09",
       "rounds": [
         {
@@ -1874,7 +1782,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-05-06",
       "rounds": [
         {
@@ -1892,7 +1799,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-05-02",
       "rounds": [
         {
@@ -1910,7 +1816,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-04-29",
       "rounds": [
         {
@@ -1928,7 +1833,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-04-25",
       "rounds": [
         {
@@ -1946,7 +1850,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-04-22",
       "rounds": [
         {
@@ -1964,7 +1867,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-04-18",
       "rounds": [
         {
@@ -1982,7 +1884,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-04-15",
       "rounds": [
         {
@@ -2000,7 +1901,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-04-11",
       "rounds": [
         {
@@ -2018,7 +1918,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-04-08",
       "rounds": [
         {
@@ -2036,7 +1935,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-04-04",
       "rounds": [
         {
@@ -2054,7 +1952,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-04-01",
       "rounds": [
         {
@@ -2072,7 +1969,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-03-28",
       "rounds": [
         {
@@ -2090,7 +1986,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-03-25",
       "rounds": [
         {
@@ -2108,7 +2003,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-03-21",
       "rounds": [
         {
@@ -2126,7 +2020,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-03-18",
       "rounds": [
         {
@@ -2144,7 +2037,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-03-14",
       "rounds": [
         {
@@ -2162,7 +2054,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-03-11",
       "rounds": [
         {
@@ -2180,7 +2071,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-03-07",
       "rounds": [
         {
@@ -2198,7 +2088,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-03-04",
       "rounds": [
         {
@@ -2216,7 +2105,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-02-28",
       "rounds": [
         {
@@ -2234,7 +2122,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-02-25",
       "rounds": [
         {
@@ -2252,7 +2139,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-02-21",
       "rounds": [
         {
@@ -2270,7 +2156,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-02-18",
       "rounds": [
         {
@@ -2288,7 +2173,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-02-14",
       "rounds": [
         {
@@ -2306,7 +2190,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-02-11",
       "rounds": [
         {
@@ -2324,7 +2207,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-02-07",
       "rounds": [
         {
@@ -2342,7 +2224,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-02-04",
       "rounds": [
         {
@@ -2360,7 +2241,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-01-31",
       "rounds": [
         {
@@ -2378,7 +2258,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-01-28",
       "rounds": [
         {
@@ -2396,7 +2275,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-01-24",
       "rounds": [
         {
@@ -2414,7 +2292,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-01-21",
       "rounds": [
         {
@@ -2432,7 +2309,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-01-17",
       "rounds": [
         {
@@ -2450,7 +2326,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-01-14",
       "rounds": [
         {
@@ -2468,7 +2343,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-01-10",
       "rounds": [
         {
@@ -2486,7 +2360,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-01-07",
       "rounds": [
         {
@@ -2504,7 +2377,6 @@
       ]
     },
     {
-      "drawNumber": null,
       "date": "2026-01-03",
       "rounds": [
         {
