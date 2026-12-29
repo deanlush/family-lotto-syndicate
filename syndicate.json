@@ -2,36 +2,188 @@
   "syndicateName": "Family Lotto Syndicate",
   "costPerLine": 2,
   "members": [
-    "Person A",
-    "Person B",
-    "Person C"
+    "Darren",
+    "Paula",
+    "Ian",
+    "Clare",
+    "Chris",
+    "Michelle",
+    "Dad",
+    "Mum",
+    "Dean",
+    "Katie"
   ],
-  "lines": [
+  "players": [
     {
-      "id": "line-1",
-      "label": "Line 1",
-      "main": [
-        3,
-        14,
-        21,
-        33,
-        42,
-        55
-      ],
-      "activeFrom": "2026-06-07"
+      "id": "player-1",
+      "name": "Darren",
+      "joinedDate": "2016-02-03",
+      "endDate": "",
+      "shares": 1,
+      "active": true,
+      "playDays": "wed",
+      "numbers": [
+        13,
+        16,
+        43,
+        32,
+        41,
+        52
+      ]
     },
     {
-      "id": "line-2",
-      "label": "Line 2",
-      "main": [
-        6,
-        14,
+      "id": "player-2",
+      "name": "Paula",
+      "joinedDate": "2016-02-06",
+      "endDate": "",
+      "shares": 1,
+      "active": true,
+      "playDays": "sat",
+      "numbers": [
+        15,
         20,
+        18,
+        33,
+        46,
+        59
+      ]
+    },
+    {
+      "id": "player-3",
+      "name": "Ian",
+      "joinedDate": "2016-02-03",
+      "endDate": "",
+      "shares": 1,
+      "active": true,
+      "playDays": "wed",
+      "numbers": [
+        11,
+        13,
+        27,
         31,
+        46,
+        53
+      ]
+    },
+    {
+      "id": "player-4",
+      "name": "Clare",
+      "joinedDate": "2016-02-06",
+      "endDate": "",
+      "shares": 1,
+      "active": true,
+      "playDays": "sat",
+      "numbers": [
+        10,
+        12,
+        17,
+        18,
+        47,
+        50
+      ]
+    },
+    {
+      "id": "player-5",
+      "name": "Chris",
+      "joinedDate": "2016-02-03",
+      "endDate": "",
+      "shares": 1,
+      "active": true,
+      "playDays": "wed",
+      "numbers": [
+        6,
+        9,
+        14,
+        31,
+        34,
+        47
+      ]
+    },
+    {
+      "id": "player-6",
+      "name": "Michelle",
+      "joinedDate": "2016-02-06",
+      "endDate": "",
+      "shares": 1,
+      "active": true,
+      "playDays": "sat",
+      "numbers": [
+        6,
+        9,
+        14,
+        31,
+        34,
+        47
+      ]
+    },
+    {
+      "id": "player-7",
+      "name": "Dad",
+      "joinedDate": "2016-02-03",
+      "endDate": "",
+      "shares": 1,
+      "active": true,
+      "playDays": "wed",
+      "numbers": [
+        3,
+        7,
+        14,
+        33,
+        40,
+        57
+      ]
+    },
+    {
+      "id": "player-8",
+      "name": "Mum",
+      "joinedDate": "2016-02-06",
+      "endDate": "",
+      "shares": 1,
+      "active": true,
+      "playDays": "sat",
+      "numbers": [
+        10,
+        14,
+        17,
         48,
-        52
-      ],
-      "activeFrom": "2026-06-07"
+        52,
+        53
+      ]
+    },
+    {
+      "id": "player-9",
+      "name": "Dean",
+      "joinedDate": "2016-02-03",
+      "endDate": "",
+      "shares": 1,
+      "active": true,
+      "playDays": "wed",
+      "numbers": [
+        5,
+        9,
+        16,
+        17,
+        24,
+        43
+      ]
+    },
+    {
+      "id": "player-10",
+      "name": "Katie",
+      "joinedDate": "2016-02-06",
+      "endDate": "",
+      "shares": 1,
+      "active": true,
+      "playDays": "sat",
+      "numbers": [
+        7,
+        9,
+        16,
+        27,
+        35,
+        42
+      ]
     }
-  ]
+  ],
+  "lines": []
 }

@@ -57,10 +57,13 @@
     }
     .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; }
-    label.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: var(--muted); }
+    label.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: var(--muted); min-width: 0; }
     select, input, button {
       background: var(--bg); color: var(--text); border: 1px solid var(--border);
       border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.95rem;
+    }
+    label.field input, label.field select {
+      width: 100%; min-width: 0; height: 2.55rem; line-height: 1.25;
     }
     button { background: var(--accent); color: #0f172a; font-weight: 600; border: none; cursor: pointer; }
     button:disabled { opacity: 0.6; cursor: wait; }
@@ -252,7 +255,7 @@
       <div class="card">
         <div class="row-head" style="margin-bottom:0.5rem;">
           <h2 style="margin:0;">Players &amp; Numbers (<span id="player-count">0</span>)</h2>
-          <span id="players-source-badge" class="badge" style="display:none;">Local edits</span>
+          <span id="players-source-badge" class="badge" style="display:none;">Admin unlocked</span>
         </div>
         <div id="players-list"></div>
       </div>
@@ -328,21 +331,52 @@
               </td>
             </tr>
             <tr>
-              <th>Sync repo config</th>
-              <td>
-                <div class="controls" style="gap:0.4rem;">
-                  <button id="download-json-btn" class="btn-secondary" type="button">⬇ Download syndicate.json</button>
-                  <button id="copy-json-btn" class="btn-secondary" type="button">Copy JSON</button>
-                  <button id="reset-players-btn" class="btn-danger" type="button">Reset to Repo</button>
-                </div>
-              </td>
+              <th>Admin status</th>
+              <td><span id="admin-status-badge" class="badge">Locked (view only)</span></td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <!-- Collapsible Add / Edit Player Dropdown -->
-      <details class="settings-accordion" id="player-form-card">
+      <!-- Admin Access (GitHub Token) -->
+      <div class="card" id="admin-auth-card">
+        <h2>Admin Access (GitHub Sync)</h2>
+        <div id="admin-locked-view">
+          <p class="meta" style="margin-top:0;">
+            Enter your GitHub Fine-grained Personal Access Token to unlock player editing and save changes straight to <code>syndicate.json</code>. Anyone without a valid key is view-only.
+          </p>
+          <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+            <label class="field">
+              GitHub Repo (owner/repo)
+              <input id="gh-repo" type="text" placeholder="e.g. dean/lotto-syndicate" />
+            </label>
+            <label class="field">
+              Branch
+              <input id="gh-branch" type="text" value="main" />
+            </label>
+          </div>
+          <label class="field" style="margin-top:0.75rem;">
+            GitHub Token (Fine-grained PAT)
+            <input id="gh-token" type="password" placeholder="github_pat_..." autocomplete="off" />
+          </label>
+          <div class="controls" style="margin-top:0.75rem;">
+            <button id="admin-unlock-btn" type="button">Unlock Admin Mode</button>
+            <span id="admin-feedback" class="meta"></span>
+          </div>
+        </div>
+        <div id="admin-unlocked-view" style="display:none;">
+          <p class="meta" style="margin-top:0;">
+            Connected to <strong id="gh-connected-label">—</strong>. Player edits commit directly to <code>syndicate.json</code> on GitHub.
+          </p>
+          <div class="controls">
+            <button id="admin-lock-btn" class="btn-danger" type="button">Lock &amp; Clear Key</button>
+            <span id="admin-sync-status" class="meta"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Add / Edit Player Dropdown (Admin only) -->
+      <details class="settings-accordion" id="player-form-card" style="display:none;">
         <summary>
           <span id="player-form-title">Add Player</span>
           <span class="caret">▼</span>
@@ -359,8 +393,8 @@
                 Draw Days
                 <select id="player-days">
                   <option value="both">Wed &amp; Sat</option>
-                  <option value="wed">Wednesday only</option>
-                  <option value="sat">Saturday only</option>
+                  <option value="wed">Wed</option>
+                  <option value="sat">Sat</option>
                 </select>
               </label>
             </div>
@@ -427,20 +461,34 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.8";
-    const PAGE_UPDATED_ISO = "2026-12-29T10:11:00Z";
+    const APP_VERSION = "v1.9";
+    const PAGE_UPDATED_ISO = "2026-12-29T10:22:00Z";
     const TWO_ROUND_START = "2026-06-10";
 
     // June 2026 two-round rules vs pre-June 2026 one-round rules
     const PRIZES_NEW = { 6: "Jackpot", 5: 1000, 4: 50, 3: 10, 2: 1 };
     const PRIZES_OLD = { 6: "Jackpot", 5: 1750, 4: 140, 3: 30, 2: 0 };
 
-    const STORAGE_KEY = "lotto_syndicate_players_v2";
+    const ADMIN_KEY_STORAGE = "lotto_syndicate_admin_cfg_v1";
+    const GH_FILE_PATH = "syndicate.json";
 
     let syndicate = null;
     let repoPlayers = [];
     let players = [];
     let draws = [];
+    let adminConfig = null; // { repo, branch, token }
+    let fileSha = null;
+    let isAdmin = false;
+
+    function detectDefaultRepo() {
+      const host = window.location.hostname || "";
+      if (host.endsWith(".github.io")) {
+        const owner = host.replace(/\.github\.io$/i, "");
+        const repo = window.location.pathname.split("/").filter(Boolean)[0] || "";
+        if (owner && repo) return `${owner}/${repo}`;
+      }
+      return "";
+    }
 
     function formatDateTime(isoStr) {
       if (!isoStr) return "—";
@@ -530,22 +578,115 @@
     }
 
     function loadPlayersState() {
-      const badge = document.getElementById("players-source-badge");
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          players = JSON.parse(saved);
-          badge.style.display = "inline-block";
-          return;
-        }
-      } catch (_) {}
+      // Strictly mirror repo syndicate.json — no local edits allowed without admin key
       players = repoPlayers.map(p => ({ ...p }));
-      badge.style.display = "none";
+      updateAdminUI();
     }
 
-    function savePlayersState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
-      document.getElementById("players-source-badge").style.display = "inline-block";
+    function updateAdminUI() {
+      const lockedView = document.getElementById("admin-locked-view");
+      const unlockedView = document.getElementById("admin-unlocked-view");
+      const formCard = document.getElementById("player-form-card");
+      const statusBadge = document.getElementById("admin-status-badge");
+      const playersBadge = document.getElementById("players-source-badge");
+
+      if (isAdmin && adminConfig) {
+        lockedView.style.display = "none";
+        unlockedView.style.display = "block";
+        formCard.style.display = "block";
+        document.getElementById("gh-connected-label").textContent = `${adminConfig.repo} (${adminConfig.branch})`;
+        statusBadge.textContent = "Admin unlocked";
+        statusBadge.style.background = "rgba(34, 197, 94, 0.2)";
+        statusBadge.style.color = "#86efac";
+        playersBadge.style.display = "inline-block";
+      } else {
+        lockedView.style.display = "block";
+        unlockedView.style.display = "none";
+        formCard.style.display = "none";
+        formCard.open = false;
+        statusBadge.textContent = "Locked (view only)";
+        statusBadge.style.background = "#0c4a6e";
+        statusBadge.style.color = "#bae6fd";
+        playersBadge.style.display = "none";
+      }
+    }
+
+    function setAdminFeedback(msg, isError = false) {
+      const el = document.getElementById("admin-feedback");
+      if (!el) return;
+      el.className = isError ? "error" : "success";
+      el.textContent = msg;
+    }
+
+    function setAdminSyncStatus(msg, isError = false) {
+      const el = document.getElementById("admin-sync-status");
+      if (!el) return;
+      el.className = isError ? "error" : "success";
+      el.textContent = msg;
+      if (!isError && msg) {
+        setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 4000);
+      }
+    }
+
+    async function fetchGithubFileMeta(cfg) {
+      const url = `https://api.github.com/repos/${cfg.repo}/contents/${GH_FILE_PATH}?ref=${encodeURIComponent(cfg.branch)}`;
+      const res = await fetch(url, {
+        headers: {
+          "Authorization": `Bearer ${cfg.token}`,
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        },
+        cache: "no-store"
+      });
+      if (!res.ok) {
+        throw new Error(res.status === 401 || res.status === 403
+          ? "Invalid token or missing Contents Read/Write permission."
+          : `GitHub API error (${res.status}). Check repo name and branch.`);
+      }
+      const data = await res.json();
+      return data.sha;
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    async function commitPlayersToGithub(commitMsg) {
+      if (!isAdmin || !adminConfig) {
+        throw new Error("Admin mode is locked.");
+      }
+      const sha = await fetchGithubFileMeta(adminConfig);
+      const payloadObj = buildExportObject();
+      const contentStr = JSON.stringify(payloadObj, null, 2) + "
+";
+
+      const url = `https://api.github.com/repos/${adminConfig.repo}/contents/${GH_FILE_PATH}`;
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${adminConfig.token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        },
+        body: JSON.stringify({
+          message: commitMsg,
+          content: utf8ToBase64(contentStr),
+          sha: sha,
+          branch: adminConfig.branch
+        })
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.message || `Failed to save to GitHub (${res.status}).`);
+      }
+      const data = await res.json();
+      fileSha = data.content ? data.content.sha : null;
+      syndicate = payloadObj;
+      repoPlayers = normalizePlayers(syndicate);
     }
 
     function showPlayerFeedback(msg, isError = false) {
@@ -556,8 +697,8 @@
     }
 
     function formatPlayDays(val) {
-      if (val === "wed") return "Wed only";
-      if (val === "sat") return "Sat only";
+      if (val === "wed") return "Wed";
+      if (val === "sat") return "Sat";
       return "Wed & Sat";
     }
 
@@ -608,10 +749,11 @@
                 ${p.active ? "" : `<span class="meta">(Inactive)</span>`}
                 <div class="meta">${escapeHtml(p.joinedDate || "—")}${p.endDate ? ` to ${escapeHtml(p.endDate)}` : ""} · ${escapeHtml(formatPlayDays(p.playDays))}</div>
               </div>
+              ${isAdmin ? `
               <div class="row-actions">
                 <button class="btn-secondary btn-sm" type="button" data-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
                 <button class="btn-danger btn-sm" type="button" data-action="delete" data-id="${escapeHtml(p.id)}">Delete</button>
-              </div>
+              </div>` : ""}
             </div>
             ${numsHtml}
           </div>
@@ -665,28 +807,39 @@
       }
     }
 
-    function deletePlayer(id) {
+    async function deletePlayer(id) {
+      if (!isAdmin) return;
       const p = players.find(x => x.id === id);
       if (!p) return;
-      if (!confirm(`Delete player "${p.name}"?`)) return;
+      if (!confirm(`Delete player "${p.name}" and update syndicate.json on GitHub?`)) return;
+      const prev = players.slice();
       players = players.filter(x => x.id !== id);
-      savePlayersState();
-      refreshViews();
-      if (document.getElementById("player-edit-id").value === id) resetPlayerForm();
-      showPlayerFeedback("Player deleted.");
+      setAdminSyncStatus("Saving to GitHub…");
+      try {
+        await commitPlayersToGithub(`Remove player ${p.name}`);
+        refreshViews();
+        if (document.getElementById("player-edit-id").value === id) resetPlayerForm();
+        setAdminSyncStatus("Saved to GitHub!");
+      } catch (err) {
+        players = prev;
+        setAdminSyncStatus(err.message, true);
+        alert("Could not save to GitHub: " + err.message);
+      }
     }
 
     document.getElementById("player-cancel-btn").addEventListener("click", resetPlayerForm);
 
-    document.getElementById("player-form").addEventListener("submit", e => {
+    document.getElementById("player-form").addEventListener("submit", async e => {
       e.preventDefault();
+      if (!isAdmin) {
+        showPlayerFeedback("Unlock Admin Mode first.", true);
+        return;
+      }
       const editId = document.getElementById("player-edit-id").value;
       const name = document.getElementById("player-name").value.trim();
       const joinedDate = document.getElementById("player-joined").value || "2026-01-01";
       const endDate = document.getElementById("player-end").value || "";
       const playDays = document.getElementById("player-days").value || "both";
-      const shares = 1;
-      const active = true;
       const numbers = parseNumbersInput(document.getElementById("player-numbers").value);
 
       if (!name) {
@@ -702,17 +855,29 @@
         return;
       }
 
+      const prev = players.slice();
+      const commitMsg = editId ? `Update player ${name}` : `Add player ${name}`;
       if (editId) {
         players = players.map(p => p.id === editId ? { ...p, name, joinedDate, endDate, playDays, shares: 1, active: true, numbers } : p);
-        showPlayerFeedback("Player updated.");
       } else {
         players.push({ id: `player-${Date.now()}`, name, joinedDate, endDate, playDays, shares: 1, active: true, numbers });
-        showPlayerFeedback("Player added.");
       }
 
-      savePlayersState();
-      refreshViews();
-      resetPlayerForm();
+      const saveBtn = document.getElementById("player-save-btn");
+      saveBtn.disabled = true;
+      showPlayerFeedback("Saving to GitHub…");
+      try {
+        await commitPlayersToGithub(commitMsg);
+        refreshViews();
+        resetPlayerForm();
+        showPlayerFeedback("Saved to GitHub!");
+        setAdminSyncStatus("Saved to GitHub!");
+      } catch (err) {
+        players = prev;
+        showPlayerFeedback(err.message, true);
+      } finally {
+        saveBtn.disabled = false;
+      }
     });
 
     function buildExportObject() {
@@ -722,35 +887,77 @@
       return base;
     }
 
-    document.getElementById("download-json-btn").addEventListener("click", () => {
-      const json = JSON.stringify(buildExportObject(), null, 2);
-      const blob = new Blob([json], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "syndicate.json";
-      a.click();
-      URL.revokeObjectURL(url);
-      showPlayerFeedback("Downloaded syndicate.json.");
-    });
-
-    document.getElementById("copy-json-btn").addEventListener("click", async () => {
+    async function tryRestoreAdmin() {
+      const repoInput = document.getElementById("gh-repo");
+      if (repoInput && !repoInput.value) {
+        repoInput.value = detectDefaultRepo();
+      }
       try {
-        await navigator.clipboard.writeText(JSON.stringify(buildExportObject(), null, 2));
-        showPlayerFeedback("Copied JSON to clipboard.");
+        const raw = localStorage.getItem(ADMIN_KEY_STORAGE);
+        if (!raw) return;
+        const cfg = JSON.parse(raw);
+        if (!cfg || !cfg.repo || !cfg.token) return;
+        fileSha = await fetchGithubFileMeta(cfg);
+        adminConfig = cfg;
+        isAdmin = true;
+        updateAdminUI();
+        renderPlayers();
       } catch (_) {
-        showPlayerFeedback("Could not copy automatically — use Download.", true);
+        localStorage.removeItem(ADMIN_KEY_STORAGE);
+        adminConfig = null;
+        isAdmin = false;
+        updateAdminUI();
+      }
+    }
+
+    document.getElementById("admin-unlock-btn").addEventListener("click", async () => {
+      const repo = document.getElementById("gh-repo").value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, "");
+      const branch = document.getElementById("gh-branch").value.trim() || "main";
+      const token = document.getElementById("gh-token").value.trim();
+
+      if (!repo || !repo.includes("/")) {
+        setAdminFeedback("Enter repo as owner/repo (e.g. username/lotto).", true);
+        return;
+      }
+      if (!token) {
+        setAdminFeedback("Please paste your GitHub token.", true);
+        return;
+      }
+
+      const btn = document.getElementById("admin-unlock-btn");
+      btn.disabled = true;
+      setAdminFeedback("Verifying token with GitHub…");
+      try {
+        const cfg = { repo, branch, token };
+        fileSha = await fetchGithubFileMeta(cfg);
+        adminConfig = cfg;
+        isAdmin = true;
+        localStorage.setItem(ADMIN_KEY_STORAGE, JSON.stringify(cfg));
+        document.getElementById("gh-token").value = "";
+        setAdminFeedback("");
+        updateAdminUI();
+        renderPlayers();
+        setAdminSyncStatus("Admin mode unlocked.");
+      } catch (err) {
+        isAdmin = false;
+        adminConfig = null;
+        setAdminFeedback(err.message, true);
+      } finally {
+        btn.disabled = false;
       }
     });
 
-    document.getElementById("reset-players-btn").addEventListener("click", () => {
-      if (!confirm("Discard local player changes and reload from syndicate.json?")) return;
-      localStorage.removeItem(STORAGE_KEY);
-      loadPlayersState();
-      refreshViews();
+    document.getElementById("admin-lock-btn").addEventListener("click", () => {
+      localStorage.removeItem(ADMIN_KEY_STORAGE);
+      adminConfig = null;
+      isAdmin = false;
+      fileSha = null;
       resetPlayerForm();
-      showPlayerFeedback("Reset to repo syndicate.json.");
+      updateAdminUI();
+      renderPlayers();
     });
+
+    tryRestoreAdmin();
 
     /* ---- Prize Evaluation ---- */
     function evalRound(lineMain, round, drawDate) {
