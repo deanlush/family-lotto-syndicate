@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T15:42:10.249736+00:00",
+  "updatedAt": "2026-12-29T15:55:58.990486+00:00",
   "draws": [
     {
       "drawNumber": 3236,
@@ -30,9 +30,15 @@
           "bonus": 48
         }
       ],
+      "history": {
+        "isHistorical": true,
+        "source": "legacy_import",
+        "rolldownVerified": true
+      },
       "rolldown": {
-        "pendingBreakdown": true,
-        "breakdownAttempts": 3
+        "pendingBreakdown": false,
+        "breakdownAttempts": 3,
+        "scrapeSkipped": "runner_timeout"
       }
     },
     {
