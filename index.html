@@ -92,6 +92,14 @@
     .row-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     .row-actions { display: flex; gap: 0.4rem; align-items: center; }
     .prize { font-weight: 700; color: var(--hit); }
+    .round-inline {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 0.5rem; flex-wrap: wrap; margin-top: 0.45rem;
+      font-size: 0.88rem; color: var(--muted);
+    }
+    .round-inline .balls { margin-top: 0; justify-content: flex-end; }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: flex-end; }
+
     .round-box { margin-top: 0.45rem; font-size: 0.88rem; color: var(--muted); }
     .note { font-size: 0.8rem; color: var(--muted); margin-top: 0.75rem; }
     .error { color: #fca5a5; font-size: 0.85rem; }
@@ -349,6 +357,14 @@
                 Joined / Active From
                 <input id="player-joined" type="date" value="2026-01-01" />
               </label>
+              <label class="field">
+                Draw Days
+                <select id="player-days">
+                  <option value="both">Wed &amp; Sat</option>
+                  <option value="wed">Wednesday only</option>
+                  <option value="sat">Saturday only</option>
+                </select>
+              </label>
             </div>
             <label class="field" style="margin-top:0.75rem;">
               Player Numbers (6 numbers, 1–59, optional)
@@ -403,8 +419,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.6";
-    const PAGE_UPDATED_ISO = "2026-12-29T08:20:00Z";
+    const APP_VERSION = "v1.7";
+    const PAGE_UPDATED_ISO = "2026-12-29T08:36:00Z";
     const TWO_ROUND_START = "2026-06-10";
 
     // June 2026 two-round rules vs pre-June 2026 one-round rules
@@ -485,6 +501,7 @@
           joinedDate: p.joinedDate || "2026-01-01",
           shares: Number(p.shares) > 0 ? Number(p.shares) : 1,
           active: p.active !== false,
+          playDays: p.playDays || "both",
           numbers: Array.isArray(p.numbers) ? p.numbers : (lines[i] && Array.isArray(lines[i].main) ? lines[i].main : [])
         }));
       }
@@ -495,6 +512,7 @@
           joinedDate: "2026-01-01",
           shares: 1,
           active: true,
+          playDays: "both",
           numbers: lines[i] && Array.isArray(lines[i].main) ? lines[i].main : []
         }));
       }
@@ -527,11 +545,30 @@
       setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 3000);
     }
 
-    function getActiveLines() {
-      const playerLines = players
-        .filter(p => p.active && Array.isArray(p.numbers) && p.numbers.length === 6)
-        .map(p => ({ label: p.name, main: p.numbers }));
-      if (playerLines.length) return playerLines;
+    function formatPlayDays(val) {
+      if (val === "wed") return "Wed only";
+      if (val === "sat") return "Sat only";
+      return "Wed & Sat";
+    }
+
+    function playsOnDrawDate(player, drawDate) {
+      const pd = player.playDays || "both";
+      if (pd === "both" || !drawDate) return true;
+      const d = new Date(`${drawDate}T12:00:00`);
+      if (isNaN(d.getTime())) return true;
+      const dow = d.getDay(); // 3 = Wednesday, 6 = Saturday
+      if (pd === "wed") return dow === 3;
+      if (pd === "sat") return dow === 6;
+      return true;
+    }
+
+    function getActiveLines(drawDate = null) {
+      const hasPlayerNumbers = players.some(p => p.active && Array.isArray(p.numbers) && p.numbers.length === 6);
+      if (hasPlayerNumbers) {
+        return players
+          .filter(p => p.active && Array.isArray(p.numbers) && p.numbers.length === 6 && playsOnDrawDate(p, drawDate))
+          .map(p => ({ label: p.name, main: p.numbers }));
+      }
       return (syndicate && Array.isArray(syndicate.lines)) ? syndicate.lines : [];
     }
 
@@ -556,7 +593,7 @@
               <div>
                 <strong>${escapeHtml(p.name)}</strong>
                 ${p.active ? "" : `<span class="meta">(Inactive)</span>`}
-                <div class="meta">Joined: ${escapeHtml(p.joinedDate || "—")}</div>
+                <div class="meta">Joined: ${escapeHtml(p.joinedDate || "—")} · ${escapeHtml(formatPlayDays(p.playDays))}</div>
               </div>
               <div class="row-actions">
                 <button class="btn-secondary btn-sm" type="button" data-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
@@ -582,6 +619,7 @@
       document.getElementById("player-edit-id").value = p.id;
       document.getElementById("player-name").value = p.name;
       document.getElementById("player-joined").value = p.joinedDate || "2026-01-01";
+      document.getElementById("player-days").value = p.playDays || "both";
       document.getElementById("player-numbers").value = Array.isArray(p.numbers) ? p.numbers.join(" ") : "";
       document.getElementById("player-form-title").textContent = "Edit Player";
       document.getElementById("player-save-btn").textContent = "Save Changes";
@@ -597,6 +635,7 @@
       document.getElementById("player-edit-id").value = "";
       document.getElementById("player-form").reset();
       document.getElementById("player-joined").value = "2026-01-01";
+      document.getElementById("player-days").value = "both";
       document.getElementById("player-numbers").value = "";
       document.getElementById("player-form-title").textContent = "Add Player";
       document.getElementById("player-save-btn").textContent = "Add Player";
@@ -629,6 +668,7 @@
       const editId = document.getElementById("player-edit-id").value;
       const name = document.getElementById("player-name").value.trim();
       const joinedDate = document.getElementById("player-joined").value || "2026-01-01";
+      const playDays = document.getElementById("player-days").value || "both";
       const shares = 1;
       const active = true;
       const numbers = parseNumbersInput(document.getElementById("player-numbers").value);
@@ -643,10 +683,10 @@
       }
 
       if (editId) {
-        players = players.map(p => p.id === editId ? { ...p, name, joinedDate, shares: 1, active: true, numbers } : p);
+        players = players.map(p => p.id === editId ? { ...p, name, joinedDate, playDays, shares: 1, active: true, numbers } : p);
         showPlayerFeedback("Player updated.");
       } else {
-        players.push({ id: `player-${Date.now()}`, name, joinedDate, shares: 1, active: true, numbers });
+        players.push({ id: `player-${Date.now()}`, name, joinedDate, playDays, shares: 1, active: true, numbers });
         showPlayerFeedback("Player added.");
       }
 
@@ -747,7 +787,7 @@
       document.getElementById("month-draw-count").textContent =
         `${monthDraws.length} draw${monthDraws.length === 1 ? "" : "s"}`;
 
-      const lines = getActiveLines();
+      // lines resolved per draw date inside loop to respect Wed/Sat playDays
       let monthCash = 0;
       let monthJackpot = false;
 
@@ -763,6 +803,7 @@
         let drawJackpot = false;
         let matchedPlayersCount = 0;
 
+        const lines = getActiveLines(draw.date);
         const winnerDetailHtml = lines.map(line => {
           const evals = rounds.map(r => ({ round: r, res: evalRound(line.main, r, draw.date) }));
           const winningEvals = evals.filter(e => e.res.isWin);
@@ -774,15 +815,15 @@
           drawCash += lineCash;
           if (lineJackpot) drawJackpot = true;
 
+          const pillsHtml = winningEvals.map(e =>
+            `<span class="match-pill ${e.res.label === 'Jackpot!' ? 'jackpot' : 'hit'}">${escapeHtml(e.res.label)}</span>`
+          ).join("");
+
           const roundsHtml = winningEvals.map(e => {
             const hitSet = new Set(e.res.matches);
             return `
-              <div class="round-box">
-                <div class="row-head">
-                  <span>Round ${e.round.round}</span>
-                  <span class="match-pill ${e.res.label === 'Jackpot!' ? 'jackpot' : 'hit'}">${escapeHtml(e.res.label)}</span>
-                </div>
-                <div class="section-tag" style="margin-top:0.35rem;">Player's numbers (matched highlighted)</div>
+              <div class="round-inline">
+                <span>Round ${e.round.round}</span>
                 ${renderBalls(line.main, hitSet, null, false, e.res.bonusHit ? e.round.bonus : null)}
               </div>`;
           }).join("");
@@ -791,7 +832,7 @@
             <div class="winner-card">
               <div class="row-head">
                 <strong>${escapeHtml(line.label)}</strong>
-                <span class="prize">${lineJackpot ? "Jackpot!" : (lineCash > 0 ? `£${lineCash.toLocaleString()}` : "Lucky Dip")}</span>
+                <div class="pill-group">${pillsHtml}</div>
               </div>
               ${roundsHtml}
             </div>`;
@@ -811,7 +852,7 @@
         }
 
         const winningBallsHtml = rounds.map(r => `
-          <div class="round-box">
+          <div class="round-inline">
             <strong>Round ${r.round}</strong>
             ${renderBalls(r.main, new Set(), r.bonus)}
           </div>
@@ -864,7 +905,6 @@
         filtered = draws.filter(d => d.date >= TWO_ROUND_START);
       }
 
-      const lines = getActiveLines();
       let totalPot = 0;
       let totalWinningHits = 0;
       let luckyDips = 0;
@@ -877,6 +917,7 @@
         let drawHits = 0;
         let drawLuckyDips = 0;
         let drawJackpot = false;
+        const lines = getActiveLines(draw.date);
 
         lines.forEach(line => {
           rounds.forEach(r => {
