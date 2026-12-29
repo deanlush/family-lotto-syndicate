@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T12:21:33.187768+00:00",
+  "updatedAt": "2026-12-29T15:17:32.709168+00:00",
   "draws": [
     {
       "drawNumber": 3236,
@@ -29,7 +29,10 @@
           ],
           "bonus": 48
         }
-      ]
+      ],
+      "rolldown": {
+        "pendingBreakdown": true
+      }
     },
     {
       "date": "2026-12-19",
