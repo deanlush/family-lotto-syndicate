@@ -33,7 +33,6 @@
     }
     h1 { margin: 0; font-size: 1.35rem; }
     h2 { margin: 0 0 0.75rem; font-size: 1.1rem; }
-    h3 { margin: 0 0 0.5rem; font-size: 0.95rem; color: var(--muted); }
     .meta { color: var(--muted); font-size: 0.875rem; }
 
     .tabs {
@@ -75,10 +74,10 @@
     button.btn-danger:hover { background: rgba(239, 68, 68, 0.15); }
     button.btn-sm { font-size: 0.8rem; padding: 0.3rem 0.6rem; }
 
-    .balls { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.4rem; }
+    .balls { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.35rem; }
     .ball {
-      width: 2rem; height: 2rem; border-radius: 999px; display: inline-flex;
-      align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem;
+      width: 1.9rem; height: 1.9rem; border-radius: 999px; display: inline-flex;
+      align-items: center; justify-content: center; font-weight: 700; font-size: 0.82rem;
       background: #334155; color: var(--text);
     }
     .ball.hit { background: var(--hit); color: #052e16; }
@@ -93,7 +92,7 @@
     .row-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     .row-actions { display: flex; gap: 0.4rem; align-items: center; }
     .prize { font-weight: 700; color: var(--hit); }
-    .round-box { margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted); }
+    .round-box { margin-top: 0.45rem; font-size: 0.88rem; color: var(--muted); }
     .note { font-size: 0.8rem; color: var(--muted); margin-top: 0.75rem; }
     .error { color: #fca5a5; font-size: 0.85rem; }
     .success { color: #86efac; font-size: 0.85rem; }
@@ -103,12 +102,64 @@
       background: #0c4a6e; color: #bae6fd; font-weight: 600; display: inline-block;
     }
     .match-pill {
-      font-size: 0.8rem; padding: 0.25rem 0.65rem; border-radius: 999px;
-      font-weight: 700; display: inline-flex; align-items: center; gap: 0.35rem;
+      font-size: 0.78rem; padding: 0.22rem 0.6rem; border-radius: 999px;
+      font-weight: 700; display: inline-flex; align-items: center; gap: 0.3rem;
     }
     .match-pill.none { background: #1e293b; color: var(--muted); border: 1px solid var(--border); }
     .match-pill.hit { background: var(--win-bg); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
     .match-pill.jackpot { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid #f59e0b; }
+
+    /* Expandable draw cards on Results tab */
+    details.draw-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 0.75rem; overflow: hidden;
+    }
+    details.draw-card > summary {
+      list-style: none; cursor: pointer; padding: 0.9rem 1rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    details.draw-card > summary::-webkit-details-marker { display: none; }
+    details.draw-card[open] > summary {
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.35);
+    }
+    .draw-summary-left {
+      display: flex; flex-direction: column; gap: 0.2rem;
+    }
+    .draw-summary-right {
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .caret {
+      color: var(--muted); font-size: 0.85rem; transition: transform 0.15s ease;
+      display: inline-block;
+    }
+    details[open] .caret { transform: rotate(180deg); }
+    .draw-details-body {
+      padding: 0.85rem 1rem 1rem;
+    }
+    .player-match-detail {
+      border-top: 1px solid var(--border); padding-top: 0.65rem; margin-top: 0.65rem;
+    }
+    .player-match-detail:first-child {
+      border-top: none; padding-top: 0; margin-top: 0;
+    }
+
+    /* Collapsible Add/Edit Player dropdown in Settings */
+    details.settings-accordion {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 1rem; overflow: hidden;
+    }
+    details.settings-accordion > summary {
+      list-style: none; cursor: pointer; padding: 1rem;
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; font-size: 1.02rem;
+    }
+    details.settings-accordion > summary::-webkit-details-marker { display: none; }
+    details.settings-accordion[open] > summary {
+      border-bottom: 1px solid var(--border);
+    }
+    .accordion-body { padding: 1rem; }
 
     /* Compact stats / prize pot grid */
     .stat-grid {
@@ -136,11 +187,6 @@
     table.settings-table tr:first-child td { border-top: none; }
     table.settings-table th { color: var(--muted); font-weight: 500; width: 42%; }
 
-    .sync-bar {
-      display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
-      margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border);
-    }
-
     .version-footer {
       text-align: center; color: var(--muted); font-size: 0.78rem;
       margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border);
@@ -162,35 +208,18 @@
       </nav>
     </div>
 
-    <!-- RESULTS TAB (clean: no player numbers shown, just match status/counts) -->
+    <!-- RESULTS TAB (grouped by month; click any draw to expand matches & highlighted numbers) -->
     <section id="tab-results" class="tab-panel active" role="tabpanel">
       <div class="card">
         <div class="controls">
-          <label for="draw-select">Draw:</label>
-          <select id="draw-select"></select>
-          <span id="draw-count" class="meta"></span>
-          <span id="draw-total" class="prize" style="margin-left:auto;"></span>
+          <label for="month-select" style="font-weight:600;">Month:</label>
+          <select id="month-select"></select>
+          <span id="month-draw-count" class="meta"></span>
+          <span id="month-total" class="prize" style="margin-left:auto;"></span>
         </div>
-        <div id="draw-numbers" style="margin-top:0.75rem;"></div>
       </div>
 
-      <div class="card">
-        <div class="row-head" style="margin-bottom:0.5rem;">
-          <h2 style="margin:0;">Match Summary</h2>
-          <span id="overall-match-pill" class="match-pill none">No matches</span>
-        </div>
-        <div id="results-list"></div>
-      </div>
-
-      <details class="card">
-        <summary style="cursor:pointer; font-weight:600;">Manual Draw Check (Fallback)</summary>
-        <div class="controls" style="margin-top:0.75rem;">
-          <input id="manual-main" placeholder="6 main nums (e.g. 21 23 24 32 40 46)" style="flex:1; min-width:220px;" />
-          <input id="manual-bonus" placeholder="Bonus" style="width:80px;" />
-          <button id="manual-btn" type="button">Check</button>
-        </div>
-        <div id="manual-error" class="error" style="margin-top:0.5rem;"></div>
-      </details>
+      <div id="month-draws-list"></div>
     </section>
 
     <!-- PLAYERS TAB (shows each player's numbers) -->
@@ -243,7 +272,7 @@
       </div>
     </section>
 
-    <!-- SETTINGS TAB (Add/Edit Player, Refresh, Timestamps, Version) -->
+    <!-- SETTINGS TAB (Refresh with live feedback, timestamps, collapsible Add Player dropdown) -->
     <section id="tab-settings" class="tab-panel" role="tabpanel">
       <div class="card">
         <h2>Settings &amp; Controls</h2>
@@ -254,19 +283,20 @@
               <td id="settings-data-updated">Loading…</td>
             </tr>
             <tr>
+              <th>Last refreshed</th>
+              <td id="settings-last-refreshed">—</td>
+            </tr>
+            <tr>
               <th>Page updated</th>
               <td id="settings-page-updated">—</td>
             </tr>
             <tr>
               <th>Refresh data / clear cache</th>
               <td>
-                <button id="refresh-btn" class="btn-secondary" type="button">↻ Refresh</button>
-              </td>
-            </tr>
-            <tr>
-              <th>Manage players</th>
-              <td>
-                <button id="open-add-player-btn" type="button">+ Add Player</button>
+                <div class="controls" style="gap:0.5rem;">
+                  <button id="refresh-btn" class="btn-secondary" type="button">↻ Refresh</button>
+                  <span id="refresh-status" class="meta"></span>
+                </div>
               </td>
             </tr>
             <tr>
@@ -283,45 +313,48 @@
         </table>
       </div>
 
-      <!-- Add / Edit Player Form (lives in Settings) -->
-      <div class="card" id="player-form-card">
-        <div class="row-head" style="margin-bottom:0.75rem;">
-          <h2 id="player-form-title" style="margin:0;">Add Player</h2>
-          <button id="player-cancel-btn" class="btn-secondary" type="button" style="display:none;">Cancel Edit</button>
+      <!-- Collapsible Add / Edit Player Dropdown -->
+      <details class="settings-accordion" id="player-form-card">
+        <summary>
+          <span id="player-form-title">Add Player</span>
+          <span class="caret">▼</span>
+        </summary>
+        <div class="accordion-body">
+          <form id="player-form">
+            <input type="hidden" id="player-edit-id" value="" />
+            <div class="form-grid">
+              <label class="field">
+                Name
+                <input id="player-name" type="text" placeholder="e.g. Alex" required />
+              </label>
+              <label class="field">
+                Joined / Active From
+                <input id="player-joined" type="date" value="2026-01-01" />
+              </label>
+              <label class="field">
+                Shares
+                <input id="player-shares" type="number" min="1" step="1" value="1" />
+              </label>
+              <label class="field">
+                Status
+                <select id="player-active">
+                  <option value="true">Active</option>
+                  <option value="false">Inactive</option>
+                </select>
+              </label>
+            </div>
+            <label class="field" style="margin-top:0.75rem;">
+              Player Numbers (6 numbers, 1–59, optional)
+              <input id="player-numbers" type="text" placeholder="e.g. 4 12 23 35 41 58" />
+            </label>
+            <div class="controls" style="margin-top:0.75rem;">
+              <button id="player-save-btn" type="submit">Add Player</button>
+              <button id="player-cancel-btn" class="btn-secondary" type="button" style="display:none;">Cancel Edit</button>
+              <span id="player-feedback" class="success"></span>
+            </div>
+          </form>
         </div>
-        <form id="player-form">
-          <input type="hidden" id="player-edit-id" value="" />
-          <div class="form-grid">
-            <label class="field">
-              Name
-              <input id="player-name" type="text" placeholder="e.g. Alex" required />
-            </label>
-            <label class="field">
-              Joined / Active From
-              <input id="player-joined" type="date" value="2026-01-01" />
-            </label>
-            <label class="field">
-              Shares
-              <input id="player-shares" type="number" min="1" step="1" value="1" />
-            </label>
-            <label class="field">
-              Status
-              <select id="player-active">
-                <option value="true">Active</option>
-                <option value="false">Inactive</option>
-              </select>
-            </label>
-          </div>
-          <label class="field" style="margin-top:0.75rem;">
-            Player Numbers (6 numbers, 1–59, optional)
-            <input id="player-numbers" type="text" placeholder="e.g. 4 12 23 35 41 58" />
-          </label>
-          <div class="controls" style="margin-top:0.75rem;">
-            <button id="player-save-btn" type="submit">Add Player</button>
-            <span id="player-feedback" class="success"></span>
-          </div>
-        </form>
-      </div>
+      </details>
 
       <div class="version-footer" id="version-footer"></div>
     </section>
@@ -332,13 +365,13 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.3.0";
-    const PAGE_UPDATED_ISO = "2026-12-29T00:34:00Z";
+    const APP_VERSION = "v1.4.0";
+    const PAGE_UPDATED_ISO = "2026-12-29T01:48:00Z";
     const TWO_ROUND_START = "2026-06-10";
 
     // June 2026 two-round rules vs pre-June 2026 one-round rules
     const PRIZES_NEW = { 6: "Jackpot", 5: 1000, 4: 50, 3: 10, 2: 1 };
-    const PRIZES_OLD = { 6: "Jackpot", 5: 1750, 4: 140, 3: 30, 2: 0 }; // Match 2 was a free Lucky Dip
+    const PRIZES_OLD = { 6: "Jackpot", 5: 1750, 4: 140, 3: 30, 2: 0 };
 
     const STORAGE_KEY = "lotto_syndicate_players_v2";
 
@@ -351,6 +384,19 @@
       if (!isoStr) return "—";
       const d = new Date(isoStr);
       return isNaN(d.getTime()) ? isoStr : d.toLocaleString("en-GB");
+    }
+
+    function formatMonthLabel(ym) {
+      const [y, m] = ym.split("-");
+      const d = new Date(Number(y), Number(m) - 1, 1);
+      return d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    }
+
+    function formatDrawDate(dateStr) {
+      const d = new Date(`${dateStr}T12:00:00`);
+      return isNaN(d.getTime())
+        ? dateStr
+        : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
     }
 
     // Stamp Settings page metadata + bottom version footer
@@ -372,12 +418,6 @@
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
-
-    document.getElementById("open-add-player-btn").addEventListener("click", () => {
-      resetPlayerForm();
-      document.getElementById("player-form-card").scrollIntoView({ behavior: "smooth", block: "center" });
-      setTimeout(() => document.getElementById("player-name").focus(), 200);
     });
 
     /* ---- Helpers ---- */
@@ -463,7 +503,7 @@
       document.getElementById("player-count").textContent = players.length;
 
       if (!players.length) {
-        listEl.innerHTML = `<div class="meta">No players yet. Go to <strong>Settings → + Add Player</strong> to add one.</div>`;
+        listEl.innerHTML = `<div class="meta">No players yet. Go to <strong>Settings → Add Player</strong> to add one.</div>`;
         return;
       }
 
@@ -510,8 +550,10 @@
       document.getElementById("player-form-title").textContent = "Edit Player";
       document.getElementById("player-save-btn").textContent = "Save Changes";
       document.getElementById("player-cancel-btn").style.display = "inline-block";
+      const formCard = document.getElementById("player-form-card");
+      formCard.open = true;
       switchTab("settings");
-      document.getElementById("player-form-card").scrollIntoView({ behavior: "smooth", block: "center" });
+      formCard.scrollIntoView({ behavior: "smooth", block: "center" });
       setTimeout(() => document.getElementById("player-name").focus(), 200);
     }
 
@@ -527,17 +569,21 @@
       document.getElementById("player-cancel-btn").style.display = "none";
     }
 
+    function refreshViews() {
+      renderPlayers();
+      if (draws.length) {
+        renderMonthDraws(document.getElementById("month-select").value);
+        renderPrizePot();
+      }
+    }
+
     function deletePlayer(id) {
       const p = players.find(x => x.id === id);
       if (!p) return;
       if (!confirm(`Delete player "${p.name}"?`)) return;
       players = players.filter(x => x.id !== id);
       savePlayersState();
-      renderPlayers();
-      if (draws.length) {
-        renderDraw(draws[document.getElementById("draw-select").value || 0]);
-        renderPrizePot();
-      }
+      refreshViews();
       if (document.getElementById("player-edit-id").value === id) resetPlayerForm();
       showPlayerFeedback("Player deleted.");
     }
@@ -571,11 +617,7 @@
       }
 
       savePlayersState();
-      renderPlayers();
-      if (draws.length) {
-        renderDraw(draws[document.getElementById("draw-select").value || 0]);
-        renderPrizePot();
-      }
+      refreshViews();
       resetPlayerForm();
     });
 
@@ -611,11 +653,7 @@
       if (!confirm("Discard local player changes and reload from syndicate.json?")) return;
       localStorage.removeItem(STORAGE_KEY);
       loadPlayersState();
-      renderPlayers();
-      if (draws.length) {
-        renderDraw(draws[document.getElementById("draw-select").value || 0]);
-        renderPrizePot();
-      }
+      refreshViews();
       resetPlayerForm();
       showPlayerFeedback("Reset to repo syndicate.json.");
     });
@@ -643,79 +681,135 @@
       return { matches, bonusHit, prize, label, isWin };
     }
 
-    function renderBalls(nums, hitSet = new Set(), bonusNum = null) {
+    function renderBalls(nums, hitSet = new Set(), bonusNum = null, bonusHit = false) {
       const html = nums.map(n => `<span class="ball ${hitSet.has(n) ? 'hit' : ''}">${n}</span>`).join("");
       const bonusHtml = bonusNum !== null
-        ? `<span style="color:#94a3b8;margin:0 2px;">+</span><span class="ball ${hitSet.has(bonusNum) ? 'bonus' : ''}">${bonusNum}</span>`
+        ? `<span style="color:#94a3b8;margin:0 2px;">+</span><span class="ball ${bonusHit ? 'bonus' : ''}">${bonusNum}</span>`
         : "";
       return `<div class="balls">${html}${bonusHtml}</div>`;
     }
 
-    /* ---- Results Tab Rendering (NO player numbers shown) ---- */
-    function renderDraw(draw) {
-      const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
-      document.getElementById("draw-numbers").innerHTML = rounds.map(r => `
-        <div class="round-box">
-          <strong>Round ${r.round}:</strong>
-          ${renderBalls(r.main, new Set(), r.bonus)}
-        </div>
-      `).join("");
+    /* ---- Results Tab: Month Selector + Expandable Draw List ---- */
+    function populateMonthSelect(previousMonth) {
+      const select = document.getElementById("month-select");
+      const months = [...new Set(draws.map(d => (d.date || "").slice(0, 7)).filter(Boolean))];
+      select.innerHTML = months.map(ym => `<option value="${ym}">${formatMonthLabel(ym)}</option>`).join("");
+      select.onchange = e => renderMonthDraws(e.target.value);
+
+      if (previousMonth && months.includes(previousMonth)) {
+        select.value = previousMonth;
+      } else if (months.length) {
+        select.value = months[0];
+      }
+      return select.value;
+    }
+
+    function renderMonthDraws(ym) {
+      const container = document.getElementById("month-draws-list");
+      const monthDraws = draws.filter(d => (d.date || "").startsWith(ym));
+      document.getElementById("month-draw-count").textContent =
+        `${monthDraws.length} draw${monthDraws.length === 1 ? "" : "s"}`;
 
       const lines = getActiveLines();
-      let totalCash = 0;
-      let totalMatchHits = 0;
-      let hasJackpot = false;
+      let monthCash = 0;
+      let monthJackpot = false;
 
-      const listEl = document.getElementById("results-list");
-      listEl.innerHTML = lines.map(line => {
-        const evals = rounds.map(r => ({ round: r.round, res: evalRound(line.main, r, draw.date) }));
-        const lineCash = evals.reduce((s, e) => s + e.res.prize, 0);
-        const lineHits = evals.filter(e => e.res.isWin).length;
-        const lineJackpot = evals.some(e => e.res.label === "Jackpot!");
-
-        totalCash += lineCash;
-        totalMatchHits += lineHits;
-        if (lineJackpot) hasJackpot = true;
-
-        let pillClass = "none";
-        let pillText = "No match";
-        if (lineJackpot) {
-          pillClass = "jackpot"; pillText = "Jackpot!";
-        } else if (lineHits > 1) {
-          pillClass = "hit"; pillText = `${lineHits} matches · £${lineCash.toLocaleString()}`;
-        } else if (lineHits === 1) {
-          pillClass = "hit";
-          pillText = lineCash > 0 ? `1 match · £${lineCash.toLocaleString()}` : `1 match · Lucky Dip`;
-        }
-
-        const roundSummary = evals
-          .map(e => `R${e.round}: ${e.res.isWin ? e.res.label : "No match"}`)
-          .join("  ·  ");
-
-        return `
-          <div class="line-row">
-            <div class="row-head">
-              <strong>${escapeHtml(line.label)}</strong>
-              <span class="match-pill ${pillClass}">${pillText}</span>
-            </div>
-            <div class="meta" style="margin-top:0.35rem;">${roundSummary}</div>
-          </div>`;
-      }).join("");
-
-      const overallPill = document.getElementById("overall-match-pill");
-      if (hasJackpot) {
-        overallPill.className = "match-pill jackpot";
-        overallPill.textContent = "Jackpot!";
-      } else if (totalMatchHits > 0) {
-        overallPill.className = "match-pill hit";
-        overallPill.textContent = `${totalMatchHits} match${totalMatchHits === 1 ? "" : "es"}`;
-      } else {
-        overallPill.className = "match-pill none";
-        overallPill.textContent = "No matches";
+      if (!monthDraws.length) {
+        container.innerHTML = `<div class="card meta">No draws found for this month.</div>`;
+        document.getElementById("month-total").textContent = "";
+        return;
       }
 
-      document.getElementById("draw-total").textContent =
-        hasJackpot ? "Total: Jackpot!" : `Total: £${totalCash.toLocaleString()}`;
+      container.innerHTML = monthDraws.map(draw => {
+        const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
+        let drawCash = 0;
+        let drawJackpot = false;
+        let matchedPlayersCount = 0;
+
+        const playerDetailHtml = lines.map(line => {
+          const evals = rounds.map(r => ({ round: r, res: evalRound(line.main, r, draw.date) }));
+          const anyWin = evals.some(e => e.res.isWin);
+          const anyBallMatch = evals.some(e => e.res.matches.length > 0 || e.res.bonusHit);
+
+          if (anyWin) matchedPlayersCount += 1;
+
+          const lineCash = evals.reduce((s, e) => s + e.res.prize, 0);
+          const lineJackpot = evals.some(e => e.res.label === "Jackpot!");
+          drawCash += lineCash;
+          if (lineJackpot) drawJackpot = true;
+
+          // Only show players who matched at least one winning tier OR matched any ball
+          if (!anyWin && !anyBallMatch) return "";
+
+          const roundsHtml = evals.map(e => {
+            const hitSet = new Set(e.res.matches);
+            const prizeBadge = e.res.isWin
+              ? `<span class="match-pill ${e.res.label === 'Jackpot!' ? 'jackpot' : 'hit'}">${escapeHtml(e.res.label)}</span>`
+              : `<span class="meta">${e.res.matches.length} ball${e.res.matches.length === 1 ? "" : "s"} matched</span>`;
+            return `
+              <div class="round-box">
+                <div class="row-head">
+                  <span>Round ${e.round.round}</span>
+                  ${prizeBadge}
+                </div>
+                ${renderBalls(line.main, hitSet)}
+              </div>`;
+          }).join("");
+
+          return `
+            <div class="player-match-detail">
+              <div class="row-head">
+                <strong>${escapeHtml(line.label)}</strong>
+                ${anyWin ? `<span class="prize">${lineJackpot ? "Jackpot!" : (lineCash > 0 ? `£${lineCash.toLocaleString()}` : "Lucky Dip")}</span>` : `<span class="meta">No prize</span>`}
+              </div>
+              ${roundsHtml}
+            </div>`;
+        }).filter(Boolean).join("");
+
+        monthCash += drawCash;
+        if (drawJackpot) monthJackpot = true;
+
+        let pillClass = "none";
+        let pillText = "0 matched";
+        if (drawJackpot) {
+          pillClass = "jackpot";
+          pillText = `Jackpot! · ${matchedPlayersCount} matched`;
+        } else if (matchedPlayersCount > 0) {
+          pillClass = "hit";
+          pillText = `${matchedPlayersCount} player${matchedPlayersCount === 1 ? "" : "s"} matched`;
+        }
+
+        const winningBallsHtml = rounds.map(r => `
+          <div class="round-box">
+            <strong>Round ${r.round} winning numbers:</strong>
+            ${renderBalls(r.main, new Set(), r.bonus)}
+          </div>
+        `).join("");
+
+        return `
+          <details class="draw-card">
+            <summary>
+              <div class="draw-summary-left">
+                <strong>${formatDrawDate(draw.date)}</strong>
+                <span class="meta">${rounds.length} round${rounds.length === 1 ? "" : "s"}${drawCash > 0 ? ` · £${drawCash.toLocaleString()} won` : ""}</span>
+              </div>
+              <div class="draw-summary-right">
+                <span class="match-pill ${pillClass}">${pillText}</span>
+                <span class="caret">▼</span>
+              </div>
+            </summary>
+            <div class="draw-details-body">
+              ${winningBallsHtml}
+              <div style="margin-top:0.85rem;">
+                ${playerDetailHtml || `<div class="meta">No players matched any numbers in this draw.</div>`}
+              </div>
+            </div>
+          </details>
+        `;
+      }).join("");
+
+      document.getElementById("month-total").textContent =
+        monthJackpot ? "Month total: Jackpot!" : `Month total: £${monthCash.toLocaleString()}`;
     }
 
     /* ---- Prize Pot Tab Rendering ---- */
@@ -790,7 +884,7 @@
       histEl.innerHTML = winningDraws.map(w => `
         <div class="line-row">
           <div class="row-head">
-            <strong>${escapeHtml(w.date)}</strong>
+            <strong>${escapeHtml(formatDrawDate(w.date))}</strong>
             <span class="match-pill ${w.jackpot ? 'jackpot' : 'hit'}">
               ${w.hits} hit${w.hits === 1 ? "" : "s"} · ${w.jackpot ? "Jackpot!" : (w.cash > 0 ? `£${w.cash.toLocaleString()}` : "Lucky Dip")}
             </span>
@@ -804,13 +898,19 @@
     /* ---- Data Loading ---- */
     async function loadData(bustCache = false) {
       const refreshBtn = document.getElementById("refresh-btn");
+      const refreshStatus = document.getElementById("refresh-status");
       const dataUpdatedEl = document.getElementById("settings-data-updated");
+      const lastRefreshedEl = document.getElementById("settings-last-refreshed");
       const ts = `?t=${Date.now()}`;
       const fetchOpts = { cache: "no-store" };
 
       if (refreshBtn) {
         refreshBtn.disabled = true;
         refreshBtn.textContent = "↻ Refreshing…";
+      }
+      if (bustCache && refreshStatus) {
+        refreshStatus.className = "meta";
+        refreshStatus.textContent = "Checking for updates…";
       }
 
       try {
@@ -836,22 +936,29 @@
 
         document.getElementById("syndicate-title").textContent = syndicate.syndicateName;
         dataUpdatedEl.textContent = formatDateTime(resultData.updatedAt);
-        document.getElementById("draw-count").textContent = `${draws.length} draw${draws.length === 1 ? "" : "s"}`;
 
-        const select = document.getElementById("draw-select");
-        const previousIndex = select.value;
-        select.innerHTML = draws.map((d, i) => `<option value="${i}">${d.date}</option>`).join("");
-        select.onchange = e => renderDraw(draws[e.target.value]);
+        const nowIso = new Date().toISOString();
+        lastRefreshedEl.textContent = formatDateTime(nowIso);
 
-        const targetIndex = (previousIndex && draws[previousIndex]) ? previousIndex : 0;
-        select.value = targetIndex;
+        const prevMonth = document.getElementById("month-select").value;
+        const selectedMonth = populateMonthSelect(prevMonth);
         if (draws.length) {
-          renderDraw(draws[targetIndex]);
+          renderMonthDraws(selectedMonth);
           renderPrizePot();
+        }
+
+        if (bustCache && refreshStatus) {
+          refreshStatus.className = "success";
+          refreshStatus.textContent = "Updated!";
+          setTimeout(() => { if (refreshStatus.textContent === "Updated!") refreshStatus.textContent = ""; }, 3000);
         }
       } catch (err) {
         dataUpdatedEl.innerHTML =
           `<span class="error">Could not load syndicate.json / results.json.</span>`;
+        if (refreshStatus) {
+          refreshStatus.className = "error";
+          refreshStatus.textContent = "Refresh failed.";
+        }
       } finally {
         if (refreshBtn) {
           refreshBtn.disabled = false;
@@ -861,19 +968,6 @@
     }
 
     document.getElementById("refresh-btn").addEventListener("click", () => loadData(true));
-
-    document.getElementById("manual-btn").addEventListener("click", () => {
-      const errEl = document.getElementById("manual-error");
-      const main = document.getElementById("manual-main").value.trim().split(/[\s,]+/).filter(Boolean).map(Number);
-      const bonusRaw = document.getElementById("manual-bonus").value.trim();
-      const bonus = bonusRaw ? Number(bonusRaw) : null;
-      if (main.length !== 6 || main.some(n => isNaN(n) || n < 1 || n > 59)) {
-        errEl.textContent = "Please enter 6 valid numbers between 1 and 59.";
-        return;
-      }
-      errEl.textContent = "";
-      renderDraw({ date: "Manual Check", rounds: [{ round: 1, main, bonus }] });
-    });
 
     loadData();
   </script>
