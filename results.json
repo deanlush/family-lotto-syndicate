@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T15:22:13.160674+00:00",
+  "updatedAt": "2026-12-29T15:38:46.245238+00:00",
   "draws": [
     {
       "drawNumber": 3236,
@@ -31,11 +31,8 @@
         }
       ],
       "rolldown": {
-        "isRolldown": true,
-        "type": "must_be_won",
         "pendingBreakdown": true,
-        "breakdownAttempts": 1,
-        "tierOverrides": null
+        "breakdownAttempts": 2
       }
     },
     {
