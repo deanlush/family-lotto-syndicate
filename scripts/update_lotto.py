@@ -31,6 +31,7 @@ def fetch_rolldown_info(date_str, prev_attempts=0):
     req = urllib.request.Request(url, headers=HEADERS)
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
+            status = getattr(resp, "status", resp.getcode())
             html = resp.read().decode("utf-8", errors="ignore")
     except Exception as e:
         print(f"Warning: could not fetch lottery.co.uk breakdown for {date_str} (attempt {attempts}): {e}")
@@ -49,6 +50,14 @@ def fetch_rolldown_info(date_str, prev_attempts=0):
             overrides[tier] = int(m.group(1).replace(",", ""))
 
     if not overrides:
+        title_m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+        title = re.sub(r"\s+", " ", title_m.group(1)).strip() if title_m else "(no title)"
+        has_match3 = "match 3" in html.lower()
+        has_pound = ("£" in html) or ("&pound;" in html.lower())
+        print(
+            f"Diag {date_str}: status={status}, len={len(html)}, "
+            f"title={title!r}, has_match3={has_match3}, has_pound={has_pound}"
+        )
         return {
             "pendingBreakdown": attempts < MAX_BREAKDOWN_ATTEMPTS,
             "breakdownAttempts": attempts,
