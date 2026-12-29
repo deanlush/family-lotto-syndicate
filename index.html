@@ -275,6 +275,16 @@
     }
     .manage-player-row:first-child { border-top: none; padding-top: 0; }
 
+    /* Horizontal bar charts on Prize Pot tab */
+    .bar-chart { display: flex; flex-direction: column; gap: 0.55rem; }
+    .bar-row { display: grid; grid-template-columns: minmax(90px, 130px) 1fr auto; gap: 0.65rem; align-items: center; font-size: 0.88rem; }
+    .bar-label { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; height: 0.8rem; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); min-width: 2px; transition: width 0.2s ease; }
+    .bar-fill.green { background: var(--hit); }
+    .bar-fill.bonus { background: var(--bonus); }
+    .bar-value { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.84rem; text-align: right; min-width: 3.5rem; }
+
     .version-footer {
       text-align: center; color: var(--muted); font-size: 0.78rem;
       margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border);
@@ -356,6 +366,29 @@
         <div id="pot-notes" class="meta"></div>
       </div>
 
+      <div class="card">
+        <div class="row-head" style="margin-bottom:0.65rem;">
+          <h2 style="margin:0;">Wins per Player (Count)</h2>
+          <span class="meta">Total winning hits</span>
+        </div>
+        <div id="pot-chart-wins" class="bar-chart"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-head" style="margin-bottom:0.65rem;">
+          <h2 style="margin:0;">Prize Value per Player (£)</h2>
+          <span class="meta">Cash won by line</span>
+        </div>
+        <div id="pot-chart-value" class="bar-chart"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-head" style="margin-bottom:0.65rem;">
+          <h2 style="margin:0;">Win Tier Breakdown</h2>
+          <span class="meta">By match tier</span>
+        </div>
+        <div id="pot-chart-tiers" class="bar-chart"></div>
+      </div>
 
     </section>
 
@@ -556,8 +589,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.20";
-    const PAGE_UPDATED_ISO = "2026-12-29T20:13:00Z";
+    const APP_VERSION = "v1.21";
+    const PAGE_UPDATED_ISO = "2026-12-29T22:40:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -1554,6 +1587,16 @@
       let luckyDips = 0;
       let jackpotCount = 0;
       const winningDraws = [];
+      const playerStats = new Map();
+      const tierStats = new Map([
+        ["Match 6", { label: "Match 6", count: 0, cash: 0, fill: "bonus" }],
+        ["Match 5 + Bonus", { label: "5 + Bonus", count: 0, cash: 0, fill: "bonus" }],
+        ["Match 5", { label: "Match 5", count: 0, cash: 0, fill: "green" }],
+        ["Match 4", { label: "Match 4", count: 0, cash: 0, fill: "green" }],
+        ["Match 3", { label: "Match 3", count: 0, cash: 0, fill: "" }],
+        ["Match 2", { label: "Match 2", count: 0, cash: 0, fill: "" }],
+        ["Lucky Dip", { label: "Lucky Dip", count: 0, cash: 0, fill: "" }]
+      ]);
 
       filtered.forEach(draw => {
         const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
@@ -1564,13 +1607,35 @@
         const lines = getActiveLines(draw.date);
 
         lines.forEach(line => {
+          const pName = line.label || "Unknown";
+          if (!playerStats.has(pName)) {
+            playerStats.set(pName, { name: pName, wins: 0, cash: 0, luckyDips: 0 });
+          }
+          const ps = playerStats.get(pName);
+
           rounds.forEach(r => {
             const res = evalRound(line.main, r, draw.date, draw);
             if (res.isWin) {
               drawHits += 1;
-              if (res.label === "Jackpot!") drawJackpot = true;
-              else if (res.label.startsWith("Lucky Dip")) drawLuckyDips += 1;
-              else drawCash += res.prize;
+              ps.wins += 1;
+              if (res.label === "Jackpot!") {
+                drawJackpot = true;
+                tierStats.get("Match 6").count += 1;
+              } else if (res.label.startsWith("Lucky Dip")) {
+                drawLuckyDips += 1;
+                ps.luckyDips += 1;
+                tierStats.get("Lucky Dip").count += 1;
+              } else {
+                drawCash += res.prize;
+                ps.cash += res.prize;
+                const mCount = res.matches.length;
+                const tierKey = (mCount === 5 && res.bonusHit) ? "Match 5 + Bonus" : `Match ${mCount}`;
+                if (tierStats.has(tierKey)) {
+                  const ts = tierStats.get(tierKey);
+                  ts.count += 1;
+                  ts.cash += res.prize;
+                }
+              }
             }
           });
         });
@@ -1603,7 +1668,59 @@
       }
       document.getElementById("pot-notes").innerHTML = potLines.map(l => `<div>${escapeHtml(l)}</div>`).join("");
 
+      const renderBarChart = (containerId, rows, valueKey, formatVal, defaultFill = "") => {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const activeRows = rows.filter(r => r[valueKey] > 0);
+        if (!activeRows.length) {
+          el.innerHTML = `<div class="meta">No winning data for this period.</div>`;
+          return;
+        }
+        const maxVal = Math.max(...activeRows.map(r => r[valueKey]), 1);
+        el.innerHTML = activeRows.map(r => {
+          const pct = Math.max(2, (r[valueKey] / maxVal) * 100);
+          const fillCls = r.fill !== undefined ? r.fill : defaultFill;
+          return `
+            <div class="bar-row">
+              <div class="bar-label" title="${escapeHtml(r.label)}">${escapeHtml(r.label)}</div>
+              <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${pct.toFixed(1)}%;"></div></div>
+              <div class="bar-value">${escapeHtml(formatVal(r))}</div>
+            </div>
+          `;
+        }).join("");
+      };
 
+      const pList = Array.from(playerStats.values());
+      const byWins = pList
+        .slice()
+        .sort((a, b) => b.wins - a.wins || b.cash - a.cash || a.name.localeCompare(b.name))
+        .map(p => ({ label: p.name, val: p.wins, luckyDips: p.luckyDips }));
+      renderBarChart(
+        "pot-chart-wins",
+        byWins,
+        "val",
+        r => `${r.val}${r.luckyDips ? ` (${r.luckyDips} LD)` : ""}`
+      );
+
+      const byValue = pList
+        .slice()
+        .sort((a, b) => b.cash - a.cash || b.wins - a.wins || a.name.localeCompare(b.name))
+        .map(p => ({ label: p.name, val: p.cash }));
+      renderBarChart(
+        "pot-chart-value",
+        byValue,
+        "val",
+        r => `£${r.val.toLocaleString()}`,
+        "green"
+      );
+
+      const tierRows = Array.from(tierStats.values());
+      renderBarChart(
+        "pot-chart-tiers",
+        tierRows,
+        "count",
+        r => r.cash > 0 ? `${r.count} (£${r.cash.toLocaleString()})` : `${r.count}`
+      );
     }
 
     document.getElementById("pot-period").addEventListener("change", renderPrizePot);
