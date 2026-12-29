@@ -461,8 +461,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.9";
-    const PAGE_UPDATED_ISO = "2026-12-29T10:22:00Z";
+    const APP_VERSION = "v1.10";
+    const PAGE_UPDATED_ISO = "2026-12-29T10:30:00Z";
     const TWO_ROUND_START = "2026-06-10";
 
     // June 2026 two-round rules vs pre-June 2026 one-round rules
@@ -660,8 +660,7 @@
       }
       const sha = await fetchGithubFileMeta(adminConfig);
       const payloadObj = buildExportObject();
-      const contentStr = JSON.stringify(payloadObj, null, 2) + "
-";
+      const contentStr = JSON.stringify(payloadObj, null, 2) + "\n";
 
       const url = `https://api.github.com/repos/${adminConfig.repo}/contents/${GH_FILE_PATH}`;
       const res = await fetch(url, {
