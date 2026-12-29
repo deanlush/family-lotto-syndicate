@@ -556,8 +556,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.19";
-    const PAGE_UPDATED_ISO = "2026-12-29T20:00:00Z";
+    const APP_VERSION = "v1.20";
+    const PAGE_UPDATED_ISO = "2026-12-29T20:13:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -934,15 +934,15 @@
           `;
         }).join("");
 
+        const activePlayDays = formatPlayDays((status.periods[status.periods.length-1]||{}).playDays || p.playDays);
         return `
           <div class="player-row">
             <div class="row-head">
-              <div>
+              <div class="controls" style="gap:0.45rem;">
                 <strong>${escapeHtml(p.name)}</strong>
-                <div class="meta"><span class="${dateCls}">${escapeHtml(status.rangeText)}</span> · ${escapeHtml(formatPlayDays((status.periods[status.periods.length-1]||{}).playDays || p.playDays))}${historyEntries.length > 1 ? ` · ${historyEntries.length} line periods` : ""}</div>
+                <span class="meta">${escapeHtml(activePlayDays)}</span>
               </div>
-              <button class="history-toggle-btn" type="button" data-action="history" data-id="${escapeHtml(p.id)}" aria-expanded="false" title="Show number history">
-                <span>History</span>
+              <button class="history-toggle-btn" type="button" data-action="history" data-id="${escapeHtml(p.id)}" aria-expanded="false" aria-label="Show number history" title="Show number history">
                 <span class="caret">▼</span>
               </button>
             </div>
@@ -1349,10 +1349,10 @@
         let pillText = "0 matched";
         if (drawJackpot) {
           pillClass = "jackpot";
-          pillText = `Jackpot! · ${matchedPlayersCount} matched`;
+          pillText = `Jackpot! · ${matchedPlayersCount} match${matchedPlayersCount === 1 ? "" : "es"}`;
         } else if (matchedPlayersCount > 0) {
           pillClass = "hit";
-          pillText = `${matchedPlayersCount} player${matchedPlayersCount === 1 ? "" : "s"} matched`;
+          pillText = `${matchedPlayersCount} match${matchedPlayersCount === 1 ? "" : "es"}`;
         }
 
         const winningBallsHtml = rounds.map(r => `
@@ -1371,8 +1371,8 @@
             <summary>
               <div class="controls" style="gap:0.6rem;">
                 <strong>${formatDrawDate(draw.date)}</strong>
-                ${draw && draw.rolldown && draw.rolldown.isRolldown ? '<span class="badge">Rolldown</span>' : ''}
                 ${drawPrizeInline}
+                ${draw && draw.rolldown && draw.rolldown.isRolldown ? '<span class="badge">Rolldown</span>' : ''}
               </div>
               <div class="draw-summary-right">
                 <span class="match-pill ${pillClass}">${pillText}</span>
