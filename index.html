@@ -236,6 +236,31 @@
       display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 0.55rem;
       font-size: 0.85rem; color: var(--muted);
     }
+
+    .player-name-btn {
+      background: none; border: none; padding: 0; color: var(--text);
+      font-weight: 700; font-size: 1rem; cursor: pointer; text-align: left;
+      text-decoration: underline; text-decoration-color: rgba(56, 189, 248, 0.45);
+      text-underline-offset: 3px;
+    }
+    .player-name-btn:hover { color: var(--accent); }
+    .player-history-panel {
+      margin-top: 0.65rem; padding: 0.65rem 0.75rem;
+      background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border);
+      border-radius: 8px; display: none;
+    }
+    .player-history-panel.open { display: block; }
+    .history-period {
+      padding: 0.45rem 0; border-top: 1px solid var(--border);
+    }
+    .history-period:first-child { border-top: none; padding-top: 0; }
+    .history-dates { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .era-bubble {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem; margin-bottom: 1rem;
+    }
+    .era-bubble:last-child { margin-bottom: 0; }
+
     .version-footer {
       text-align: center; color: var(--muted); font-size: 0.78rem;
       margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border);
@@ -452,13 +477,16 @@
 
     <!-- PRIZE GUIDE PAGE (opened via Settings button) -->
     <section id="tab-prizes" class="tab-panel" role="tabpanel">
-      <div class="card">
-        <div class="row-head" style="margin-bottom:0.75rem;">
+      <div class="card" style="padding:0.75rem 1rem;">
+        <div class="row-head">
           <h2 style="margin:0;">Prize Breakdown</h2>
           <button id="back-to-settings-btn" class="btn-secondary btn-sm" type="button">← Back to Settings</button>
         </div>
-        <h3 style="margin:0.25rem 0 0.5rem; font-size:0.95rem; color:var(--accent);">Current Rules (Two-Round Era · 10 Jun 2026+)</h3>
-        <table class="settings-table" style="margin-bottom:1.25rem;">
+      </div>
+
+      <div class="era-bubble">
+        <h3 style="margin:0 0 0.5rem; font-size:0.95rem; color:var(--accent);">Current Rules (Two-Round Era · 10 Jun 2026+)</h3>
+        <table class="settings-table">
           <tbody>
             <tr><th>Match 6</th><td class="prize">Jackpot (shared across rounds)</td></tr>
             <tr><th>Match 5 + Bonus Ball</th><td class="prize">£1,000,000</td></tr>
@@ -468,8 +496,11 @@
             <tr><th>Match 2</th><td>£1</td></tr>
           </tbody>
         </table>
-        <h3 style="margin:0.25rem 0 0.5rem; font-size:0.95rem; color:var(--muted);">Fixed-Prize Era (21 Nov 2018 – 6 Jun 2026)</h3>
-        <table class="settings-table" style="margin-bottom:1.25rem;">
+      </div>
+
+      <div class="era-bubble">
+        <h3 style="margin:0 0 0.5rem; font-size:0.95rem; color:var(--muted);">Fixed-Prize Era (21 Nov 2018 – 6 Jun 2026)</h3>
+        <table class="settings-table">
           <tbody>
             <tr><th>Match 6</th><td class="prize">Jackpot</td></tr>
             <tr><th>Match 5 + Bonus Ball</th><td class="prize">£1,000,000</td></tr>
@@ -479,7 +510,10 @@
             <tr><th>Match 2</th><td>Free Lucky Dip</td></tr>
           </tbody>
         </table>
-        <h3 style="margin:0.25rem 0 0.5rem; font-size:0.95rem; color:var(--muted);">Pre-Nov 2018 Era (Up to 17 Nov 2018)</h3>
+      </div>
+
+      <div class="era-bubble">
+        <h3 style="margin:0 0 0.5rem; font-size:0.95rem; color:var(--muted);">Pre-Nov 2018 Era (Up to 17 Nov 2018)</h3>
         <table class="settings-table">
           <tbody>
             <tr><th>Match 6</th><td class="prize">Jackpot</td></tr>
@@ -499,8 +533,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.16";
-    const PAGE_UPDATED_ISO = "2026-12-29T13:09:00Z";
+    const APP_VERSION = "v1.17";
+    const PAGE_UPDATED_ISO = "2026-12-29T13:28:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -816,11 +850,27 @@
         const status = getPlayerDateStatus(p);
         const dateCls = status.isActiveNow ? "date-active" : "date-inactive";
 
+        const periodsHtml = status.periods.slice().reverse().map((per, idx) => {
+          const isCurrent = !per.to && idx === 0;
+          const label = isCurrent
+            ? `Current (${per.from || "—"} – present)`
+            : `${per.from || "—"} – ${per.to || "present"}`;
+          const pBalls = (Array.isArray(per.numbers) && per.numbers.length)
+            ? renderBalls(per.numbers)
+            : `<div class="meta">No numbers recorded.</div>`;
+          return `
+            <div class="history-period">
+              <div class="history-dates"><strong>${escapeHtml(label)}</strong> · ${escapeHtml(formatPlayDays(per.playDays || p.playDays))}</div>
+              ${pBalls}
+            </div>
+          `;
+        }).join("");
+
         return `
           <div class="player-row">
             <div class="row-head">
               <div>
-                <strong>${escapeHtml(p.name)}</strong>
+                <button class="player-name-btn" type="button" data-action="history" data-id="${escapeHtml(p.id)}" title="Click to view number history">${escapeHtml(p.name)}</button>
                 <div class="meta"><span class="${dateCls}">${escapeHtml(status.rangeText)}</span> · ${escapeHtml(formatPlayDays((status.periods[status.periods.length-1]||{}).playDays || p.playDays))}${status.periods.length > 1 ? ` · ${status.periods.length} line periods` : ""}</div>
               </div>
               ${isAdmin ? `
@@ -830,6 +880,10 @@
               </div>` : ""}
             </div>
             ${numsHtml}
+            <div class="player-history-panel" id="history-${escapeHtml(p.id)}">
+              <div class="section-tag">Number History</div>
+              ${periodsHtml}
+            </div>
           </div>
         `;
       }).join("");
@@ -859,6 +913,12 @@
         ? renderPlayerRows(expiredPlayers)
         : `<div class="meta">No expired players.</div>`;
 
+      document.querySelectorAll("#tab-players button[data-action='history']").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const panel = document.getElementById(`history-${btn.dataset.id}`);
+          if (panel) panel.classList.toggle("open");
+        });
+      });
       document.querySelectorAll("#tab-players button[data-action='edit']").forEach(btn => {
         btn.addEventListener("click", () => startEditPlayer(btn.dataset.id));
       });
@@ -1411,10 +1471,14 @@
       document.getElementById("pot-total-wins").textContent = totalWinningHits;
       document.getElementById("pot-per-share").textContent = `£${equalSplit.toFixed(2)}`;
 
-      document.getElementById("pot-notes").textContent =
-        `Calculated across ${filtered.length} draw${filtered.length === 1 ? "" : "s"} · Equal split across ${activePlayersCount} active player${activePlayersCount === 1 ? "" : "s"} (regardless of Wed/Sat draw day)` +
-        (luckyDips ? ` · Includes ${luckyDips} pre-June Lucky Dip${luckyDips === 1 ? "" : "s"}` : "") +
-        `.`;
+      const potLines = [
+        `Calculated across ${filtered.length} draw${filtered.length === 1 ? "" : "s"}.`,
+        `Equal split across ${activePlayersCount} active player${activePlayersCount === 1 ? "" : "s"} (regardless of Wed/Sat draw day).`
+      ];
+      if (luckyDips) {
+        potLines.push(`Includes ${luckyDips} pre-June 2026 Lucky Dip${luckyDips === 1 ? "" : "s"}.`);
+      }
+      document.getElementById("pot-notes").innerHTML = potLines.map(l => `<div>${escapeHtml(l)}</div>`).join("");
 
 
     }
