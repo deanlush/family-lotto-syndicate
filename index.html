@@ -1,1051 +1,1696 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Lotto Syndicate Checker</title>
+  <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Family Lotto Syndicate — v1.19</title>
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-alt: #162033;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-      --accent: #38bdf8;
-      --accent-dim: rgba(56, 189, 248, 0.16);
-      --ok: #22c55e;
-      --ok-dim: rgba(34, 197, 94, 0.16);
-      --warn: #f59e0b;
-      --warn-dim: rgba(245, 158, 11, 0.16);
-      --bad: #ef4444;
-      --bad-dim: rgba(239, 68, 68, 0.16);
-      --radius: 12px;
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+      --hit: #22c55e; --bonus: #f59e0b; --danger: #ef4444;
+      --win-bg: rgba(34, 197, 94, 0.14);
     }
-
     * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-      line-height: 1.45;
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); padding: 0 1rem 2rem;
     }
+    .container { max-width: 820px; margin: 0 auto; }
 
-    .container {
-      max-width: 1080px;
-      margin: 0 auto;
+    /* Static sticky header + menu */
+    .sticky-top {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      padding: 0.85rem 0 0.75rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
     }
-
     header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.65rem;
     }
-
-    h1 {
-      margin: 0;
-      font-size: 1.5rem;
-      letter-spacing: -0.02em;
-    }
-
-    h2 {
-      margin: 0 0 12px 0;
-      font-size: 1.05rem;
-      font-weight: 600;
-    }
-
-    .meta {
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-
-    .actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    button, .btn {
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    button:hover, .btn:hover {
-      background: #273549;
-      border-color: #475569;
-    }
-
-    button.primary {
-      background: var(--accent-dim);
-      border-color: rgba(56, 189, 248, 0.5);
-      color: #e0f2fe;
-    }
-
-    button.danger {
-      background: var(--bad-dim);
-      border-color: rgba(239, 68, 68, 0.45);
-      color: #fecaca;
-    }
-
-    input, select, textarea {
-      background: var(--panel-alt);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 0.88rem;
-      width: 100%;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    .grid-kpi {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      margin-bottom: 16px;
-    }
-
-    .kpi-label {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .kpi-value {
-      font-size: 1.45rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .kpi-sub {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.1rem; }
+    .meta { color: var(--muted); font-size: 0.875rem; }
 
     .tabs {
-      display: flex;
-      gap: 6px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 16px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-    }
-
-    .tab {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--muted);
-      padding: 7px 12px;
-      border-radius: 8px;
-      white-space: nowrap;
-    }
-
-    .tab.active {
-      background: var(--panel);
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    .hidden { display: none !important; }
-
-    .toolbar {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-
-    .toolbar > input { max-width: 240px; }
-    .toolbar > select { max-width: 210px; }
-
-    .table-wrap {
-      overflow-x: auto;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem;
+      background: var(--card); padding: 0.3rem; border-radius: 12px;
       border: 1px solid var(--border);
-      border-radius: 10px;
     }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
+    .tab-btn {
+      background: transparent; color: var(--muted); border: none;
+      border-radius: 8px; padding: 0.55rem 0.4rem; font-size: 0.9rem;
+      font-weight: 600; cursor: pointer; white-space: nowrap;
     }
+    .tab-btn.active { background: var(--accent); color: #0f172a; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
 
-    th, td {
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      vertical-align: middle;
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem; margin-bottom: 1rem;
     }
-
-    th {
-      background: var(--panel-alt);
-      color: var(--muted);
-      font-weight: 600;
-      white-space: nowrap;
+    .controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; }
+    label.field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: var(--muted); min-width: 0; }
+    select, input, button {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.95rem;
     }
+    label.field input, label.field select {
+      width: 100%; min-width: 0; height: 2.55rem; line-height: 1.25;
+    }
+    button { background: var(--accent); color: #0f172a; font-weight: 600; border: none; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    button.btn-secondary {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      font-size: 0.85rem; padding: 0.45rem 0.75rem; font-weight: 500;
+    }
+    button.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    button.btn-danger {
+      background: transparent; color: #fca5a5; border: 1px solid #7f1d1d;
+      font-size: 0.8rem; padding: 0.35rem 0.65rem; font-weight: 500;
+    }
+    button.btn-danger:hover { background: rgba(239, 68, 68, 0.15); }
+    button.btn-sm { font-size: 0.8rem; padding: 0.3rem 0.6rem; }
 
-    tr:last-child td { border-bottom: none; }
-    tr.clickable:hover { background: rgba(255, 255, 255, 0.03); cursor: pointer; }
+    .balls { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.35rem; }
+    .ball {
+      width: 1.9rem; height: 1.9rem; border-radius: 999px; display: inline-flex;
+      align-items: center; justify-content: center; font-weight: 700; font-size: 0.82rem;
+      background: #334155; color: var(--text);
+    }
+    .ball.hit { background: var(--hit); color: #052e16; }
+    .ball.bonus { background: var(--bonus); color: #451a03; }
 
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .line-row, .player-row {
+      border-top: 1px solid var(--border); padding-top: 0.75rem; margin-top: 0.75rem;
+    }
+    .line-row:first-child, .player-row:first-child {
+      border-top: none; padding-top: 0; margin-top: 0;
+    }
+    .row-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .row-actions { display: flex; gap: 0.4rem; align-items: center; }
+    .prize { font-weight: 700; color: var(--hit); }
+    .round-inline {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 0.5rem; flex-wrap: wrap; margin-top: 0.45rem;
+      font-size: 0.88rem; color: var(--muted);
+    }
+    .round-inline .balls { margin-top: 0; justify-content: flex-end; }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: flex-end; }
+
+    .round-box { margin-top: 0.45rem; font-size: 0.88rem; color: var(--muted); }
+    .note { font-size: 0.8rem; color: var(--muted); margin-top: 0.75rem; }
+    .error { color: #fca5a5; font-size: 0.85rem; }
+    .success { color: #86efac; font-size: 0.85rem; }
 
     .badge {
+      font-size: 0.75rem; padding: 0.18rem 0.55rem; border-radius: 999px;
+      background: #0c4a6e; color: #bae6fd; font-weight: 600; display: inline-block;
+    }
+    .match-pill {
+      font-size: 0.78rem; padding: 0.22rem 0.6rem; border-radius: 999px;
+      font-weight: 700; display: inline-flex; align-items: center; gap: 0.3rem;
+    }
+    .match-pill.none { background: #1e293b; color: var(--muted); border: 1px solid var(--border); }
+    .match-pill.hit { background: var(--win-bg); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .match-pill.jackpot { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid #f59e0b; }
+
+    /* Expandable draw cards on Results tab */
+    details.draw-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 0.75rem; overflow: hidden;
+    }
+    details.draw-card > summary {
+      list-style: none; cursor: pointer; padding: 0.9rem 1rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    details.draw-card > summary::-webkit-details-marker { display: none; }
+    details.draw-card[open] > summary {
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.35);
+    }
+    .draw-summary-left {
+      display: flex; flex-direction: column; gap: 0.2rem;
+    }
+    .draw-summary-right {
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .caret {
+      color: var(--muted); font-size: 0.85rem; transition: transform 0.15s ease;
       display: inline-block;
-      font-size: 0.72rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 600;
-      border: 1px solid transparent;
-      white-space: nowrap;
+    }
+    details[open] .caret { transform: rotate(180deg); }
+    .draw-details-body {
+      padding: 0.85rem 1rem 1rem;
+    }
+    .player-match-detail {
+      border-top: 1px solid var(--border); padding-top: 0.65rem; margin-top: 0.65rem;
+    }
+    .player-match-detail:first-child {
+      border-top: none; padding-top: 0; margin-top: 0;
     }
 
-    .badge.ok {
-      background: var(--ok-dim);
-      color: #86efac;
-      border-color: rgba(34, 197, 94, 0.4);
+    /* Collapsible Add/Edit Player dropdown in Settings */
+    details.settings-accordion {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 1rem; overflow: hidden;
+    }
+    details.settings-accordion > summary {
+      list-style: none; cursor: pointer; padding: 1rem;
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; font-size: 1.02rem;
+    }
+    details.settings-accordion > summary::-webkit-details-marker { display: none; }
+    details.settings-accordion[open] > summary {
+      border-bottom: 1px solid var(--border);
+    }
+    .accordion-body { padding: 1rem; }
+
+    /* Compact stats / prize pot grid */
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .stat-box {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 0.85rem;
+    }
+    .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 1.35rem; font-weight: 700; margin-top: 0.25rem; color: var(--text); }
+    .stat-value.green { color: var(--hit); }
+    .stat-value.accent { color: var(--accent); }
+
+    /* Settings table */
+    table.settings-table {
+      width: 100%; border-collapse: collapse; font-size: 0.9rem;
+    }
+    table.settings-table th, table.settings-table td {
+      text-align: left; padding: 0.65rem 0.5rem; border-top: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    table.settings-table tr:first-child th,
+    table.settings-table tr:first-child td { border-top: none; }
+    table.settings-table th { color: var(--muted); font-weight: 500; width: 42%; }
+
+    .draw-result-banner {
+      background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 8px;
+      padding: 0.75rem 0.85rem;
+    }
+    .winner-card {
+      background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 8px; padding: 0.75rem 0.85rem; margin-top: 0.6rem;
+    }
+    .winner-card:first-child { margin-top: 0; }
+    .section-tag {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--muted); font-weight: 700; margin-bottom: 0.35rem;
     }
 
-    .badge.warn {
-      background: var(--warn-dim);
-      color: #fcd34d;
-      border-color: rgba(245, 158, 11, 0.4);
+    .date-active { color: #86efac; font-weight: 400; }
+    .date-inactive { color: #fca5a5; font-weight: 400; }
+    details.year-month-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 0.75rem; overflow: hidden;
+    }
+    details.year-month-card > summary {
+      list-style: none; cursor: pointer; padding: 0.9rem 1rem;
+    }
+    details.year-month-card > summary::-webkit-details-marker { display: none; }
+    details.year-month-card[open] > summary {
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.35);
+    }
+    .year-month-body { padding: 0.85rem 1rem 1rem; }
+    .year-month-sub {
+      display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 0.55rem;
+      font-size: 0.85rem; color: var(--muted);
     }
 
-    .badge.info {
-      background: var(--accent-dim);
-      color: #7dd3fc;
-      border-color: rgba(56, 189, 248, 0.4);
+    .player-name-btn {
+      background: none; border: none; padding: 0; color: var(--text);
+      font-weight: 700; font-size: 1rem; cursor: pointer; text-align: left;
+      text-decoration: underline; text-decoration-color: rgba(56, 189, 248, 0.45);
+      text-underline-offset: 3px;
     }
-
-    .badge.muted {
-      background: rgba(148, 163, 184, 0.14);
-      color: var(--muted);
-      border-color: rgba(148, 163, 184, 0.3);
+    .player-name-btn:hover { color: var(--accent); }
+    .player-history-panel {
+      margin-top: 0.65rem; padding: 0.65rem 0.75rem;
+      background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border);
+      border-radius: 8px; display: none;
     }
-
-    .ball {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      background: #334155;
-      color: #f8fafc;
-      margin-right: 3px;
+    .player-history-panel.open { display: block; }
+    .history-period {
+      padding: 0.45rem 0; border-top: 1px solid var(--border);
     }
-
-    .ball.bonus {
-      background: #f59e0b;
-      color: #0f172a;
+    .history-period:first-child { border-top: none; padding-top: 0; }
+    .history-dates { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .era-bubble {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem; margin-bottom: 1rem;
     }
+    .era-bubble:last-child { margin-bottom: 0; }
 
-    .ball.hit {
-      background: #22c55e;
-      color: #052e16;
+
+    .history-toggle-btn {
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+      border-radius: 6px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.25rem;
     }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
+    .history-toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .history-toggle-btn[aria-expanded="true"] .caret { transform: rotate(180deg); }
+    .manage-player-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+      padding: 0.55rem 0; border-top: 1px solid var(--border); flex-wrap: wrap;
     }
+    .manage-player-row:first-child { border-top: none; padding-top: 0; }
 
-    .field label {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.75);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-
-    .modal {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      max-width: 680px;
-      width: 100%;
-      max-height: 88vh;
-      overflow-y: auto;
-      padding: 18px;
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .status-banner {
-      padding: 10px 12px;
-      border-radius: 8px;
-      margin-bottom: 14px;
-      font-size: 0.85rem;
-      border: 1px solid var(--border);
-      background: var(--panel-alt);
-    }
-
-    .status-banner.error {
-      border-color: rgba(239, 68, 68, 0.5);
-      background: var(--bad-dim);
-      color: #fecaca;
-    }
-
-    @media (max-width: 640px) {
-      body { padding: 12px; }
-      h1 { font-size: 1.25rem; }
-      .toolbar > input, .toolbar > select { max-width: none; }
+    .version-footer {
+      text-align: center; color: var(--muted); font-size: 0.78rem;
+      margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border);
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <header>
-      <div>
-        <h1>Family Lotto Syndicate</h1>
-        <div class="meta" id="build-meta">v1.19</div>
-      </div>
-      <div class="actions">
-        <button id="btn-reload" class="primary">Reload results.json</button>
-        <button id="btn-export-csv">Export CSV</button>
-      </div>
-    </header>
-
-    <div id="status-banner" class="status-banner hidden"></div>
-
-    <section class="grid-kpi">
-      <div class="card" style="margin-bottom:0;">
-        <div class="kpi-label">2026 Cash Prize Pot</div>
-        <div class="kpi-value" id="kpi-2026-cash">£0.00</div>
-        <div class="kpi-sub" id="kpi-2026-ld">0 Lucky Dips (pre-June)</div>
-      </div>
-      <div class="card" style="margin-bottom:0;">
-        <div class="kpi-label">All-Time Cash Winnings</div>
-        <div class="kpi-value" id="kpi-all-cash">£0.00</div>
-        <div class="kpi-sub" id="kpi-all-draws">0 draws loaded</div>
-      </div>
-      <div class="card" style="margin-bottom:0;">
-        <div class="kpi-label">Verified Rolldowns</div>
-        <div class="kpi-value" id="kpi-rolldowns">0</div>
-        <div class="kpi-sub" id="kpi-rolldown-dates">—</div>
-      </div>
-      <div class="card" style="margin-bottom:0;">
-        <div class="kpi-label">2026 Unverified Historic</div>
-        <div class="kpi-value" id="kpi-unverified">0</div>
-        <div class="kpi-sub">Needs manual check if pre-June MBW</div>
-      </div>
-    </section>
-
-    <div class="tabs">
-      <button class="tab active" data-tab="draws">Draws &amp; Reconciliation</button>
-      <button class="tab" data-tab="lines">Syndicate Lines</button>
-      <button class="tab" data-tab="members">Member Shares</button>
-      <button class="tab" data-tab="rules">Prize Rules</button>
+    <!-- STATIC / STICKY HEADER & MENU -->
+    <div class="sticky-top">
+      <header>
+        <h1 id="syndicate-title">Family Lotto Syndicate</h1>
+      </header>
+      <nav class="tabs" role="tablist" aria-label="Main menu">
+        <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="results">Results</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="pot">Prize Pot</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="players">Players</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="settings">Settings</button>
+      </nav>
     </div>
 
-    <!-- DRAWS TAB -->
-    <section id="tab-draws" class="card">
-      <div class="toolbar">
-        <input type="text" id="filter-search" placeholder="Search date (YYYY-MM-DD) or #..." />
-        <select id="filter-scope">
-          <option value="2026">2026 Draws Only</option>
-          <option value="all">All Draws</option>
-          <option value="rolldowns">Verified Rolldowns Only</option>
-          <option value="unverified">Unverified Historic Only</option>
-          <option value="winning">Winning Draws Only</option>
-        </select>
-        <div class="meta" id="filter-count">0 draws</div>
+    <!-- RESULTS TAB (grouped by month; click any draw to expand matches & highlighted numbers) -->
+    <section id="tab-results" class="tab-panel active" role="tabpanel">
+      <div class="card">
+        <div class="controls">
+          <label for="month-select" style="font-weight:600;">View:</label>
+          <select id="month-select"></select>
+          <span id="month-draw-count" class="meta"></span>
+          <span id="month-total" class="prize" style="margin-left:auto;"></span>
+        </div>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Draw</th>
-              <th>Format / Status</th>
-              <th>Winning Numbers</th>
-              <th class="num">Lucky Dips</th>
-              <th class="num">Cash Won</th>
-            </tr>
-          </thead>
-          <tbody id="draws-tbody"></tbody>
-        </table>
+      <div id="month-draws-list"></div>
+    </section>
+
+    <!-- PLAYERS TAB (shows each player's numbers) -->
+    <section id="tab-players" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="row-head" style="margin-bottom:0.5rem;">
+          <h2 style="margin:0;">Active Players (<span id="active-player-count">0</span>)</h2>
+          <span id="players-source-badge" class="badge" style="display:none;">Admin unlocked</span>
+        </div>
+        <div id="players-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-head" style="margin-bottom:0.5rem;">
+          <h2 style="margin:0;">Expired Players (<span id="expired-player-count">0</span>)</h2>
+        </div>
+        <div id="expired-players-list"></div>
       </div>
     </section>
 
-    <!-- LINES TAB -->
-    <section id="tab-lines" class="card hidden">
-      <h2>Syndicate Lines (saved locally in browser)</h2>
-      <div class="form-grid">
-        <div class="field">
-          <label for="line-label">Label</label>
-          <input type="text" id="line-label" placeholder="e.g. Line 1" />
+    <!-- PRIZE POT TAB -->
+    <section id="tab-pot" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="row-head" style="margin-bottom:0.75rem;">
+          <h2 style="margin:0;">Prize Pot Summary</h2>
+          <select id="pot-period"></select>
         </div>
-        <div class="field">
-          <label for="line-numbers">6 Numbers (comma or space separated)</label>
-          <input type="text" id="line-numbers" placeholder="e.g. 4, 11, 23, 31, 42, 56" />
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="stat-label">Total Prize Pot</div>
+            <div id="pot-total" class="stat-value green">£0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Winning Draws</div>
+            <div id="pot-winning-draws" class="stat-value accent">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Winning Hits</div>
+            <div id="pot-total-wins" class="stat-value">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Equal Split Per Player</div>
+            <div id="pot-per-share" class="stat-value green">£0</div>
+          </div>
         </div>
-        <div class="field">
-          <label for="line-active-from">Active From (optional)</label>
-          <input type="date" id="line-active-from" />
-        </div>
-      </div>
-      <div class="actions" style="margin-bottom:14px;">
-        <button id="btn-add-line" class="primary">Add Line</button>
-        <button id="btn-export-config">Export Config JSON</button>
-        <button id="btn-import-config">Import Config JSON</button>
-        <input type="file" id="import-file" accept=".json" class="hidden" />
+        <div id="pot-notes" class="meta"></div>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Label</th>
-              <th>Numbers</th>
-              <th>Active From</th>
-              <th class="num">Action</th>
-            </tr>
-          </thead>
-          <tbody id="lines-tbody"></tbody>
-        </table>
-      </div>
+
     </section>
 
-    <!-- MEMBERS TAB -->
-    <section id="tab-members" class="card hidden">
-      <h2>Member Shares</h2>
-      <div class="form-grid">
-        <div class="field">
-          <label for="member-name">Member Name</label>
-          <input type="text" id="member-name" placeholder="e.g. Dean" />
-        </div>
-        <div class="field">
-          <label for="member-shares">Shares</label>
-          <input type="number" id="member-shares" min="0.5" step="0.5" value="1" />
+    <!-- SETTINGS TAB (Refresh with live feedback, timestamps, collapsible Add Player dropdown) -->
+    <section id="tab-settings" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="row-head">
+          <div>
+            <h2 style="margin:0 0 0.25rem;">Prize Guide</h2>
+            <div class="meta">View UK Lotto prize tiers across eras.</div>
+          </div>
+          <button id="open-prizes-btn" class="btn-secondary" type="button">Prize Guide</button>
         </div>
       </div>
-      <div class="actions" style="margin-bottom:14px;">
-        <button id="btn-add-member" class="primary">Add Member</button>
-      </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Member</th>
-              <th class="num">Shares</th>
-              <th class="num">% of Pot</th>
-              <th class="num">2026 Cash Share</th>
-              <th class="num">All-Time Cash Share</th>
-              <th class="num">Action</th>
-            </tr>
-          </thead>
-          <tbody id="members-tbody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- RULES TAB -->
-    <section id="tab-rules" class="card hidden">
-      <h2>UK Lotto Prize Tables &amp; Override Logic</h2>
-      <p class="meta" style="margin-top:0;">
-        Draws on or after <strong>2026-06-10</strong> use the two-round format. When a draw contains
-        <code>rolldown.tierOverrides</code> in <code>results.json</code>, <code>getTierPayout(draw, tierKey)</code>
-        applies those verified payouts first before falling back to the base table.
-      </p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Tier</th>
-              <th>Pre-June 2026 (Single Round)</th>
-              <th>From 10 June 2026 (Two Rounds)</th>
-            </tr>
-          </thead>
+      <div class="card">
+        <h2>Settings &amp; Controls</h2>
+        <table class="settings-table">
           <tbody>
-            <tr><td>Match 2</td><td>Free Lucky Dip (£2 value, cash = £0)</td><td>£1 cash (boosted to £5 on MBW rolldown)</td></tr>
-            <tr><td>Match 3</td><td>£30</td><td>£10 (waterfall share on MBW rolldown)</td></tr>
-            <tr><td>Match 4</td><td>£140</td><td>£50</td></tr>
-            <tr><td>Match 5</td><td>£1,750</td><td>£1,000</td></tr>
-            <tr><td>Match 5 + Bonus</td><td>£1,000,000</td><td>£1,000,000</td></tr>
+            <tr>
+              <th>Lottery data last updated on:</th>
+              <td id="settings-data-updated">Loading…</td>
+            </tr>
+            <tr>
+              <th>Last time the page was refreshed:</th>
+              <td id="settings-last-refreshed">—</td>
+            </tr>
+            <tr>
+              <th>App build:</th>
+              <td id="settings-page-updated">—</td>
+            </tr>
+            <tr>
+              <th>Refresh data / clear cache</th>
+              <td>
+                <div class="controls" style="gap:0.5rem;">
+                  <button id="refresh-btn" class="btn-secondary" type="button">↻ Refresh</button>
+                  <span id="refresh-status" class="meta"></span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <th>Admin status</th>
+              <td><span id="admin-status-badge" class="badge">Locked (view only)</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Admin Access (GitHub Token) -->
+      <div class="card" id="admin-auth-card">
+        <h2>Admin Access (GitHub Sync)</h2>
+        <div id="admin-locked-view">
+          <p class="meta" style="margin-top:0;">
+            Enter your GitHub Fine-grained Personal Access Token to unlock player editing and save changes straight to <code>syndicate.json</code>. Anyone without a valid key is view-only.
+          </p>
+          <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+            <label class="field">
+              GitHub Repo (owner/repo)
+              <input id="gh-repo" type="text" placeholder="e.g. dean/lotto-syndicate" />
+            </label>
+            <label class="field">
+              Branch
+              <input id="gh-branch" type="text" value="main" />
+            </label>
+          </div>
+          <label class="field" style="margin-top:0.75rem;">
+            GitHub Token (Fine-grained PAT)
+            <input id="gh-token" type="password" placeholder="github_pat_..." autocomplete="off" />
+          </label>
+          <div class="controls" style="margin-top:0.75rem;">
+            <button id="admin-unlock-btn" type="button">Unlock Admin Mode</button>
+            <span id="admin-feedback" class="meta"></span>
+          </div>
+        </div>
+        <div id="admin-unlocked-view" style="display:none;">
+          <p class="meta" style="margin-top:0;">
+            Connected to <strong id="gh-connected-label">—</strong>. Player edits commit directly to <code>syndicate.json</code> on GitHub.
+          </p>
+          <div class="controls">
+            <button id="admin-lock-btn" class="btn-danger" type="button">Lock &amp; Clear Key</button>
+            <span id="admin-sync-status" class="meta"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manage Players (Admin only: Edit / Delete) -->
+      <div class="card" id="manage-players-card" style="display:none;">
+        <div class="row-head" style="margin-bottom:0.5rem;">
+          <h2 style="margin:0;">Manage Players</h2>
+          <span class="meta">Edit or remove syndicate members</span>
+        </div>
+        <div id="settings-players-list"></div>
+      </div>
+
+      <!-- Collapsible Add / Edit Player Dropdown (Admin only) -->
+      <details class="settings-accordion" id="player-form-card" style="display:none;">
+        <summary>
+          <span id="player-form-title">Add Player</span>
+          <span class="caret">▼</span>
+        </summary>
+        <div class="accordion-body">
+          <form id="player-form">
+            <input type="hidden" id="player-edit-id" value="" />
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+              <label class="field">
+                Name
+                <input id="player-name" type="text" placeholder="e.g. Alex" required />
+              </label>
+              <label class="field">
+                Draw Days
+                <select id="player-days">
+                  <option value="both">Wed &amp; Sat</option>
+                  <option value="wed">Wed</option>
+                  <option value="sat">Sat</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr; margin-top:0.75rem;">
+              <label class="field">
+                Start Date
+                <input id="player-joined" type="date" value="2026-01-01" />
+              </label>
+              <label class="field">
+                End Date
+                <input id="player-end" type="date" value="" />
+              </label>
+            </div>
+            <label class="field" style="margin-top:0.75rem;">
+              Player Numbers (6 numbers, 1–59)
+              <input id="player-numbers" type="text" placeholder="e.g. 4 12 23 35 41 58" />
+            </label>
+            <div class="controls" style="margin-top:0.75rem;">
+              <button id="player-save-btn" type="submit">Add Player</button>
+              <button id="player-cancel-btn" class="btn-secondary" type="button" style="display:none;">Cancel Edit</button>
+              <span id="player-feedback" class="success"></span>
+            </div>
+          </form>
+        </div>
+      </details>
+
+    </section>
+
+    <!-- PRIZE GUIDE PAGE (opened via Settings button) -->
+    <section id="tab-prizes" class="tab-panel" role="tabpanel">
+      <div class="card" style="padding:0.75rem 1rem;">
+        <div class="row-head">
+          <h2 style="margin:0;">Prize Breakdown</h2>
+          <button id="back-to-settings-btn" class="btn-secondary btn-sm" type="button">← Back to Settings</button>
+        </div>
+      </div>
+
+      <div class="era-bubble">
+        <h3 style="margin:0 0 0.5rem; font-size:0.95rem; color:var(--accent);">Current Rules (Two-Round Era · 10 Jun 2026+)</h3>
+        <table class="settings-table">
+          <tbody>
+            <tr><th>Match 6</th><td class="prize">Jackpot (shared across rounds)</td></tr>
+            <tr><th>Match 5 + Bonus Ball</th><td class="prize">£1,000,000</td></tr>
+            <tr><th>Match 5</th><td>£1,000</td></tr>
+            <tr><th>Match 4</th><td>£50</td></tr>
+            <tr><th>Match 3</th><td>£10</td></tr>
+            <tr><th>Match 2</th><td>£1</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="era-bubble">
+        <h3 style="margin:0 0 0.5rem; font-size:0.95rem; color:var(--muted);">Fixed-Prize Era (21 Nov 2018 – 6 Jun 2026)</h3>
+        <table class="settings-table">
+          <tbody>
+            <tr><th>Match 6</th><td class="prize">Jackpot</td></tr>
+            <tr><th>Match 5 + Bonus Ball</th><td class="prize">£1,000,000</td></tr>
+            <tr><th>Match 5</th><td>£1,750</td></tr>
+            <tr><th>Match 4</th><td>£140</td></tr>
+            <tr><th>Match 3</th><td>£30</td></tr>
+            <tr><th>Match 2</th><td>Free Lucky Dip</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="era-bubble">
+        <h3 style="margin:0 0 0.5rem; font-size:0.95rem; color:var(--muted);">Pre-Nov 2018 Era (Up to 17 Nov 2018)</h3>
+        <table class="settings-table">
+          <tbody>
+            <tr><th>Match 6</th><td class="prize">Jackpot</td></tr>
+            <tr><th>Match 5 + Bonus Ball</th><td class="prize">Est. £50,000</td></tr>
+            <tr><th>Match 5</th><td>Est. £1,000</td></tr>
+            <tr><th>Match 4</th><td>Est. £100</td></tr>
+            <tr><th>Match 3</th><td>£25</td></tr>
+            <tr><th>Match 2</th><td>Free Lucky Dip</td></tr>
           </tbody>
         </table>
       </div>
     </section>
-  </div>
 
-  <!-- DRAW INSPECTOR MODAL -->
-  <div id="modal-backdrop" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h2 id="modal-title" style="margin:0;">Draw Details</h2>
-        <button id="btn-close-modal">Close</button>
-      </div>
-      <div id="modal-body"></div>
-    </div>
+    <p class="note" style="text-align:center;">
+      Helper only — always verify any potential win against the official National Lottery before discarding a ticket.
+    </p>
   </div>
 
   <script>
-    const APP_VERSION = '1.19';
-    const PAGE_UPDATED_ISO = '2026-12-29T19:56:00Z';
-    const TWO_ROUND_CUTOFF = '2026-06-10';
-    const STORAGE_KEY = 'family_lotto_syndicate_config_v1';
+    const APP_VERSION = "v1.19";
+    const PAGE_UPDATED_ISO = "2026-12-29T20:00:00Z";
+    const TWO_ROUND_START = "2026-06-10";
+    const FIXED_2018_START = "2018-11-21";
 
-    let state = {
-      draws: [],
-      evaluated: [],
-      config: loadConfig(),
-    };
+    // Historical UK Lotto tier tables
+    const PRIZES_NEW = { 6: "Jackpot", 5: 1000, 4: 50, 3: 10, 2: 1 };
+    const PRIZES_FIXED_2018 = { 6: "Jackpot", 5: 1750, 4: 140, 3: 30, 2: 0 };
+    const PRIZES_PRE_2018 = { 6: "Jackpot", 5: 1000, 4: 100, 3: 25, 2: 0 };
 
-    document.getElementById('build-meta').textContent =
-      `v${APP_VERSION} · Updated ${PAGE_UPDATED_ISO}`;
+    const drawEvalCache = new Map();
+    function invalidateDrawCache() { drawEvalCache.clear(); }
 
-    function loadConfig() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
+    const ADMIN_KEY_STORAGE = "lotto_syndicate_admin_cfg_v1";
+    const GH_FILE_PATH = "syndicate.json";
+
+    let syndicate = null;
+    let repoPlayers = [];
+    let players = [];
+    let draws = [];
+    let adminConfig = null; // { repo, branch, token }
+    let fileSha = null;
+    let isAdmin = false;
+
+    function detectDefaultRepo() {
+      const host = window.location.hostname || "";
+      if (host.endsWith(".github.io")) {
+        const owner = host.replace(/\.github\.io$/i, "");
+        const repo = window.location.pathname.split("/").filter(Boolean)[0] || "";
+        if (owner && repo) return `${owner}/${repo}`;
+      }
+      return "";
+    }
+
+    function formatDateTime(isoStr) {
+      if (!isoStr) return "—";
+      const d = new Date(isoStr);
+      return isNaN(d.getTime()) ? isoStr : d.toLocaleString("en-GB");
+    }
+
+    function formatMonthLabel(ym) {
+      const [y, m] = ym.split("-");
+      const d = new Date(Number(y), Number(m) - 1, 1);
+      return d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    }
+
+    function formatDrawDate(dateStr) {
+      const d = new Date(`${dateStr}T12:00:00`);
+      return isNaN(d.getTime())
+        ? dateStr
+        : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    }
+
+    // Stamp Settings page metadata (App build with version at end, no 3rd decimal)
+    document.getElementById("settings-page-updated").textContent = `${formatDateTime(PAGE_UPDATED_ISO)} (${APP_VERSION})`;
+
+    /* ---- Tab Navigation ---- */
+    function switchTab(target) {
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        const isActive = b.dataset.tab === target;
+        b.classList.toggle("active", isActive);
+        b.setAttribute("aria-selected", String(isActive));
+      });
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        panel.classList.toggle("active", panel.id === `tab-${target}`);
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById("open-prizes-btn").addEventListener("click", () => switchTab("prizes"));
+    document.getElementById("back-to-settings-btn").addEventListener("click", () => switchTab("settings"));
+
+    /* ---- Helpers ---- */
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function parseNumbersInput(raw) {
+      const nums = String(raw || "")
+        .trim()
+        .split(/[\s,]+/)
+        .filter(Boolean)
+        .map(Number);
+      if (!nums.length) return [];
+      if (nums.length !== 6 || nums.some(n => isNaN(n) || n < 1 || n > 59)) return null;
+      return nums;
+    }
+
+    function normalizePlayers(synData) {
+      const lines = Array.isArray(synData.lines) ? synData.lines : [];
+      if (Array.isArray(synData.players) && synData.players.length) {
+        return synData.players.map((p, i) => {
+          const periods = Array.isArray(p.periods) && p.periods.length
+            ? p.periods.map(per => ({
+                from: per.from || "",
+                to: per.to || "",
+                playDays: per.playDays || p.playDays || "both",
+                numbers: Array.isArray(per.numbers) ? per.numbers : []
+              }))
+            : null;
+          const latestNums = periods
+            ? (periods[periods.length - 1].numbers || [])
+            : (Array.isArray(p.numbers) ? p.numbers : (lines[i] && Array.isArray(lines[i].main) ? lines[i].main : []));
           return {
-            lines: Array.isArray(parsed.lines) ? parsed.lines : [],
-            members: Array.isArray(parsed.members) ? parsed.members : [],
+            id: p.id || `player-${i + 1}`,
+            name: p.name || `Player ${i + 1}`,
+            joinedDate: p.joinedDate || (periods && periods[0] ? periods[0].from : "2026-01-01"),
+            endDate: p.endDate || "",
+            shares: Number(p.shares) > 0 ? Number(p.shares) : 1,
+            active: p.active !== false,
+            playDays: p.playDays || (periods ? periods[periods.length - 1].playDays : "both"),
+            numbers: Array.isArray(p.numbers) && p.numbers.length ? p.numbers : latestNums,
+            periods
           };
-        }
-      } catch (_) {}
-      return { lines: [], members: [] };
-    }
-
-    function saveConfig() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.config));
-    }
-
-    function getBasePrizeTable(drawDate) {
-      if (drawDate && drawDate >= TWO_ROUND_CUTOFF) {
-        return { '2': 1, '3': 10, '4': 50, '5': 1000, '5+bonus': 1000000 };
+        });
       }
-      return { '2': 0, '3': 30, '4': 140, '5': 1750, '5+bonus': 1000000 };
-    }
-
-    function getTierPayout(draw, tierKey) {
-      const key = String(tierKey);
-      const overrides = draw?.rolldown?.tierOverrides;
-      if (overrides && Object.prototype.hasOwnProperty.call(overrides, key)) {
-        const val = Number(overrides[key]);
-        if (Number.isFinite(val)) return val;
-      }
-      const base = getBasePrizeTable(draw?.date);
-      return base[key] ?? 0;
-    }
-
-    function evalRound(round, draw, line) {
-      const mainSet = new Set((line.main || []).map(Number));
-      const drawnMain = (round.main || []).map(Number);
-      const hits = drawnMain.filter((n) => mainSet.has(n)).length;
-      const bonusNum = round.bonus != null ? Number(round.bonus) : null;
-      const bonusHit = bonusNum != null && mainSet.has(bonusNum);
-
-      let tierKey = null;
-      if (hits === 5 && bonusHit) tierKey = '5+bonus';
-      else if (hits >= 2) tierKey = String(hits);
-
-      if (!tierKey) {
-        return { hits, bonusHit, tierKey: null, cash: 0, luckyDip: 0, overridden: false };
-      }
-
-      const overrides = draw?.rolldown?.tierOverrides;
-      const hasOverride =
-        overrides && Object.prototype.hasOwnProperty.call(overrides, tierKey);
-
-      const isPreJuneMatch2 =
-        (!draw?.date || draw.date < TWO_ROUND_CUTOFF) &&
-        tierKey === '2' &&
-        !hasOverride;
-
-      if (isPreJuneMatch2) {
-        return { hits, bonusHit, tierKey, cash: 0, luckyDip: 1, overridden: false };
-      }
-
-      return {
-        hits,
-        bonusHit,
-        tierKey,
-        cash: getTierPayout(draw, tierKey),
-        luckyDip: 0,
-        overridden: Boolean(hasOverride),
-      };
-    }
-
-    function getRoundsForDraw(draw) {
-      if (Array.isArray(draw.rounds) && draw.rounds.length > 0) {
-        return draw.rounds;
-      }
-      if (Array.isArray(draw.main) || Array.isArray(draw.numbers)) {
-        return [{
-          label: 'Draw',
-          main: draw.main || draw.numbers || [],
-          bonus: draw.bonus ?? null,
-        }];
+      if (Array.isArray(synData.members)) {
+        return synData.members.map((m, i) => ({
+          id: `player-${i + 1}`,
+          name: typeof m === "string" ? m : (m.name || `Player ${i + 1}`),
+          joinedDate: "2026-01-01",
+          endDate: "",
+          shares: 1,
+          active: true,
+          playDays: "both",
+          numbers: lines[i] && Array.isArray(lines[i].main) ? lines[i].main : []
+        }));
       }
       return [];
     }
 
-    function evaluateAllDraws() {
-      state.evaluated = state.draws.map((draw) => {
-        const rounds = getRoundsForDraw(draw);
-        let cash = 0;
-        let luckyDips = 0;
-        const details = [];
-
-        for (const line of state.config.lines) {
-          if (line.activeFrom && draw.date && draw.date < line.activeFrom) {
-            continue;
-          }
-          for (let rIdx = 0; rIdx < rounds.length; rIdx++) {
-            const round = rounds[rIdx];
-            const res = evalRound(round, draw, line);
-            cash += res.cash;
-            luckyDips += res.luckyDip;
-            if (res.tierKey) {
-              details.push({
-                lineLabel: line.label || 'Line',
-                lineMain: line.main || [],
-                roundLabel: round.label || `Round ${rIdx + 1}`,
-                ...res,
-              });
-            }
-          }
-        }
-
-        const is2026 = String(draw.date || '').startsWith('2026-');
-        const isRolldown = Boolean(draw?.rolldown?.isRolldown);
-        const isHistorical = Boolean(draw?.history?.isHistorical);
-        const isVerified = Boolean(draw?.history?.rolldownVerified);
-
-        return {
-          draw,
-          rounds,
-          cash,
-          luckyDips,
-          details,
-          is2026,
-          isRolldown,
-          isUnverified: isHistorical && !isVerified,
-        };
-      });
+    function loadPlayersState() {
+      // Strictly mirror repo syndicate.json — no local edits allowed without admin key
+      players = repoPlayers.map(p => ({ ...p }));
+      updateAdminUI();
     }
 
-    function formatBalls(round) {
-      const main = (round.main || [])
-        .map((n) => `<span class="ball">${n}</span>`)
-        .join('');
-      const bonus = round.bonus != null
-        ? `<span class="ball bonus" title="Bonus">${round.bonus}</span>`
-        : '';
-      return `${main}${bonus}`;
+    function updateAdminUI() {
+      const lockedView = document.getElementById("admin-locked-view");
+      const unlockedView = document.getElementById("admin-unlocked-view");
+      const formCard = document.getElementById("player-form-card");
+      const statusBadge = document.getElementById("admin-status-badge");
+      const playersBadge = document.getElementById("players-source-badge");
+
+      if (isAdmin && adminConfig) {
+        lockedView.style.display = "none";
+        unlockedView.style.display = "block";
+        formCard.style.display = "block";
+        document.getElementById("manage-players-card").style.display = "block";
+        document.getElementById("gh-connected-label").textContent = `${adminConfig.repo} (${adminConfig.branch})`;
+        statusBadge.textContent = "Admin unlocked";
+        statusBadge.style.background = "rgba(34, 197, 94, 0.2)";
+        statusBadge.style.color = "#86efac";
+        playersBadge.style.display = "inline-block";
+      } else {
+        lockedView.style.display = "block";
+        unlockedView.style.display = "none";
+        formCard.style.display = "none";
+        formCard.open = false;
+        document.getElementById("manage-players-card").style.display = "none";
+        statusBadge.textContent = "Locked (view only)";
+        statusBadge.style.background = "#0c4a6e";
+        statusBadge.style.color = "#bae6fd";
+        playersBadge.style.display = "none";
+      }
     }
 
-    function showBanner(msg, isError = false) {
-      const el = document.getElementById('status-banner');
+    function setAdminFeedback(msg, isError = false) {
+      const el = document.getElementById("admin-feedback");
+      if (!el) return;
+      el.className = isError ? "error" : "success";
       el.textContent = msg;
-      el.classList.toggle('error', isError);
-      el.classList.remove('hidden');
     }
 
-    function hideBanner() {
-      document.getElementById('status-banner').classList.add('hidden');
+    function setAdminSyncStatus(msg, isError = false) {
+      const el = document.getElementById("admin-sync-status");
+      if (!el) return;
+      el.className = isError ? "error" : "success";
+      el.textContent = msg;
+      if (!isError && msg) {
+        setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 4000);
+      }
     }
 
-    function renderKPIs() {
-      let cash2026 = 0;
-      let ld2026 = 0;
-      let cashAll = 0;
-      let unverified2026 = 0;
-      const rolldownDates = [];
+    async function fetchGithubFileMeta(cfg) {
+      const url = `https://api.github.com/repos/${cfg.repo}/contents/${GH_FILE_PATH}?ref=${encodeURIComponent(cfg.branch)}`;
+      const res = await fetch(url, {
+        headers: {
+          "Authorization": `Bearer ${cfg.token}`,
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        },
+        cache: "no-store"
+      });
+      if (!res.ok) {
+        throw new Error(res.status === 401 || res.status === 403
+          ? "Invalid token or missing Contents Read/Write permission."
+          : `GitHub API error (${res.status}). Check repo name and branch.`);
+      }
+      const data = await res.json();
+      return data.sha;
+    }
 
-      for (const item of state.evaluated) {
-        cashAll += item.cash;
-        if (item.is2026) {
-          cash2026 += item.cash;
-          ld2026 += item.luckyDips;
-          if (item.isUnverified) unverified2026 += 1;
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    async function commitPlayersToGithub(commitMsg) {
+      if (!isAdmin || !adminConfig) {
+        throw new Error("Admin mode is locked.");
+      }
+      const sha = await fetchGithubFileMeta(adminConfig);
+      const payloadObj = buildExportObject();
+      const contentStr = JSON.stringify(payloadObj, null, 2) + "\n";
+
+      const url = `https://api.github.com/repos/${adminConfig.repo}/contents/${GH_FILE_PATH}`;
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${adminConfig.token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        },
+        body: JSON.stringify({
+          message: commitMsg,
+          content: utf8ToBase64(contentStr),
+          sha: sha,
+          branch: adminConfig.branch
+        })
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.message || `Failed to save to GitHub (${res.status}).`);
+      }
+      const data = await res.json();
+      fileSha = data.content ? data.content.sha : null;
+      syndicate = payloadObj;
+      repoPlayers = normalizePlayers(syndicate);
+    }
+
+    function showPlayerFeedback(msg, isError = false) {
+      const el = document.getElementById("player-feedback");
+      el.className = isError ? "error" : "success";
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 3000);
+    }
+
+    function formatPlayDays(val) {
+      if (val === "wed") return "Wed";
+      if (val === "sat") return "Sat";
+      return "Wed & Sat";
+    }
+
+    function normalizePlayerPeriods(player) {
+      if (Array.isArray(player.periods) && player.periods.length) {
+        return player.periods.map(per => ({
+          from: per.from || "",
+          to: per.to || "",
+          playDays: per.playDays || player.playDays || "both",
+          numbers: Array.isArray(per.numbers) ? per.numbers : []
+        }));
+      }
+      return [{
+        from: player.joinedDate || "",
+        to: player.endDate || "",
+        playDays: player.playDays || "both",
+        numbers: Array.isArray(player.numbers) ? player.numbers : []
+      }];
+    }
+
+    function getPeriodForDate(player, drawDate) {
+      const periods = normalizePlayerPeriods(player);
+      if (!drawDate) {
+        const today = new Date().toISOString().slice(0, 10);
+        return periods.find(per => (!per.from || today >= per.from) && (!per.to || today <= per.to))
+          || periods[periods.length - 1]
+          || null;
+      }
+      return periods.find(per => (!per.from || drawDate >= per.from) && (!per.to || drawDate <= per.to)) || null;
+    }
+
+    function playsOnDrawDate(player, drawDate, periodOverride = null) {
+      const period = periodOverride || getPeriodForDate(player, drawDate);
+      if (drawDate && !period) return false;
+      const pd = (period && period.playDays) || player.playDays || "both";
+      if (!drawDate || pd === "both") return true;
+      const d = new Date(`${drawDate}T12:00:00`);
+      if (isNaN(d.getTime())) return true;
+      const dow = d.getDay(); // 3 = Wednesday, 6 = Saturday
+      if (pd === "wed") return dow === 3;
+      if (pd === "sat") return dow === 6;
+      return true;
+    }
+
+    function getActiveLines(drawDate = null) {
+      const lines = [];
+      players.forEach(p => {
+        if (p.active === false) return;
+        const period = getPeriodForDate(p, drawDate);
+        if (!period || !Array.isArray(period.numbers) || period.numbers.length !== 6) return;
+        if (!playsOnDrawDate(p, drawDate, period)) return;
+        lines.push({ label: p.name, main: period.numbers });
+      });
+      if (lines.length) return lines;
+      return (syndicate && Array.isArray(syndicate.lines)) ? syndicate.lines : [];
+    }
+
+    function getPlayerDateStatus(player) {
+      const today = new Date().toISOString().slice(0, 10);
+      const periods = normalizePlayerPeriods(player);
+      const currentPeriod = periods.find(per => (!per.from || today >= per.from) && (!per.to || today <= per.to));
+      const isActiveNow = player.active !== false && Boolean(currentPeriod);
+      const latest = periods[periods.length - 1] || { from: "", to: "" };
+      const rangeText = `${latest.from || "—"}${latest.to ? ` to ${latest.to}` : " (current)"}`;
+      return { isActiveNow, rangeText, periods };
+    }
+
+    function renderPlayerRows(rows) {
+      return rows.map(p => {
+        const numsHtml = (Array.isArray(p.numbers) && p.numbers.length)
+          ? renderBalls(p.numbers)
+          : `<div class="meta" style="margin-top:0.35rem;">No numbers assigned yet.</div>`;
+        const status = getPlayerDateStatus(p);
+        const dateCls = status.isActiveNow ? "date-active" : "date-inactive";
+
+        const baseName = String(p.name || "").replace(/\s*\(old\d+\)$/i, "").trim().toLowerCase();
+        const hasExplicitPeriods = Array.isArray(p.periods) && p.periods.length > 0;
+        let historyEntries = [];
+        if (hasExplicitPeriods) {
+          historyEntries = status.periods.slice().reverse().map((per, idx) => ({
+            label: (!per.to && idx === 0)
+              ? `Current (${per.from || "—"} – present)`
+              : `${per.from || "—"} – ${per.to || "present"}`,
+            playDays: per.playDays || p.playDays,
+            numbers: per.numbers || []
+          }));
+        } else {
+          const related = repoPlayers.filter(rp =>
+            String(rp.name || "").replace(/\s*\(old\d+\)$/i, "").trim().toLowerCase() === baseName
+          );
+          if (related.length > 1) {
+            historyEntries = related
+              .slice()
+              .sort((a, b) => String(b.joinedDate || "").localeCompare(String(a.joinedDate || "")))
+              .map(rp => ({
+                label: `${rp.name} (${rp.joinedDate || "—"} – ${rp.endDate || "present"})`,
+                playDays: rp.playDays,
+                numbers: rp.numbers || []
+              }));
+          } else {
+            historyEntries = [{
+              label: `${p.joinedDate || "—"} – ${p.endDate || "present"}`,
+              playDays: p.playDays,
+              numbers: p.numbers || []
+            }];
+          }
         }
-        if (item.isRolldown && item.draw.date) {
-          rolldownDates.push(item.draw.date);
-        }
-      }
 
-      document.getElementById('kpi-2026-cash').textContent = `£${cash2026.toFixed(2)}`;
-      document.getElementById('kpi-2026-ld').textContent = `${ld2026} Lucky Dip(s) (pre-June)`;
-      document.getElementById('kpi-all-cash').textContent = `£${cashAll.toFixed(2)}`;
-      document.getElementById('kpi-all-draws').textContent = `${state.evaluated.length} draws loaded`;
-      document.getElementById('kpi-rolldowns').textContent = String(rolldownDates.length);
-      document.getElementById('kpi-rolldown-dates').textContent =
-        rolldownDates.length ? rolldownDates.slice(0, 4).join(', ') : 'None stamped';
-      document.getElementById('kpi-unverified').textContent = String(unverified2026);
-    }
-
-    function getFilteredDraws() {
-      const q = document.getElementById('filter-search').value.trim().toLowerCase();
-      const scope = document.getElementById('filter-scope').value;
-
-      return state.evaluated.filter((item) => {
-        if (scope === '2026' && !item.is2026) return false;
-        if (scope === 'rolldowns' && !item.isRolldown) return false;
-        if (scope === 'unverified' && !item.isUnverified) return false;
-        if (scope === 'winning' && item.cash <= 0 && item.luckyDips <= 0) return false;
-
-        if (q) {
-          const hay = `${item.draw.date || ''} ${item.draw.drawNumber || ''}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-    }
-
-    function renderDrawsTable() {
-      const rows = getFilteredDraws();
-      document.getElementById('filter-count').textContent = `${rows.length} draw(s)`;
-      const tbody = document.getElementById('draws-tbody');
-      tbody.innerHTML = '';
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="meta">No draws match the current filter.</td></tr>`;
-        return;
-      }
-
-      for (const item of rows.slice(0, 250)) {
-        const tr = document.createElement('tr');
-        tr.className = 'clickable';
-
-        const formatBadge = item.draw.date >= TWO_ROUND_CUTOFF
-          ? '<span class="badge info">2-Round</span>'
-          : '<span class="badge muted">Legacy</span>';
-
-        const statusBadge = item.isRolldown
-          ? '<span class="badge ok">Rolldown</span>'
-          : item.isUnverified
-            ? '<span class="badge warn">Unverified</span>'
-            : '';
-
-        const numsHtml = item.rounds.length
-          ? item.rounds.map((r) => `<div>${formatBalls(r)}</div>`).join('')
-          : '<span class="meta">—</span>';
-
-        tr.innerHTML = `
-          <td><strong>${item.draw.date || '—'}</strong></td>
-          <td class="meta">#${item.draw.drawNumber ?? '—'}</td>
-          <td>${formatBadge} ${statusBadge}</td>
-          <td>${numsHtml}</td>
-          <td class="num">${item.luckyDips || '—'}</td>
-          <td class="num"><strong>£${item.cash.toFixed(2)}</strong></td>
-        `;
-        tr.addEventListener('click', () => openDrawModal(item));
-        tbody.appendChild(tr);
-      }
-    }
-
-    function renderLines() {
-      const tbody = document.getElementById('lines-tbody');
-      tbody.innerHTML = '';
-
-      if (!state.config.lines.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="meta">No syndicate lines saved yet. Add one above or import your config JSON.</td></tr>`;
-        return;
-      }
-
-      state.config.lines.forEach((line, idx) => {
-        const tr = document.createElement('tr');
-        const balls = (line.main || []).map((n) => `<span class="ball">${n}</span>`).join('');
-        tr.innerHTML = `
-          <td><strong>${line.label}</strong></td>
-          <td>${balls}</td>
-          <td class="meta">${line.activeFrom || 'All draws'}</td>
-          <td class="num"><button class="danger" data-del-line="${idx}">Remove</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      tbody.querySelectorAll('[data-del-line]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.config.lines.splice(Number(btn.dataset.delLine), 1);
-          saveConfig();
-          refreshAll();
-        });
-      });
-    }
-
-    function renderMembers() {
-      const tbody = document.getElementById('members-tbody');
-      tbody.innerHTML = '';
-
-      if (!state.config.members.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="meta">No members added yet.</td></tr>`;
-        return;
-      }
-
-      const totalShares = state.config.members.reduce((s, m) => s + (Number(m.shares) || 0), 0) || 1;
-      const cash2026 = state.evaluated.reduce((s, i) => s + (i.is2026 ? i.cash : 0), 0);
-      const cashAll = state.evaluated.reduce((s, i) => s + i.cash, 0);
-
-      state.config.members.forEach((member, idx) => {
-        const pct = (Number(member.shares) || 0) / totalShares;
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${member.name}</strong></td>
-          <td class="num">${member.shares}</td>
-          <td class="num">${(pct * 100).toFixed(1)}%</td>
-          <td class="num">£${(cash2026 * pct).toFixed(2)}</td>
-          <td class="num">£${(cashAll * pct).toFixed(2)}</td>
-          <td class="num"><button class="danger" data-del-member="${idx}">Remove</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      tbody.querySelectorAll('[data-del-member]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.config.members.splice(Number(btn.dataset.delMember), 1);
-          saveConfig();
-          renderMembers();
-        });
-      });
-    }
-
-    function openDrawModal(item) {
-      document.getElementById('modal-title').textContent =
-        `${item.draw.date || 'Draw'} (#${item.draw.drawNumber ?? '—'})`;
-
-      const overrides = item.draw?.rolldown?.tierOverrides;
-      const overridesHtml = overrides
-        ? `<div class="status-banner" style="margin-bottom:12px;">
-            <strong>Verified Rolldown Overrides:</strong>
-            ${Object.entries(overrides).map(([k, v]) => `Match ${k} → £${v}`).join(' · ')}
-          </div>`
-        : '';
-
-      const hitsHtml = item.details.length
-        ? item.details.map((d) => `
-            <tr>
-              <td>${d.lineLabel}</td>
-              <td>${d.roundLabel}</td>
-              <td>Match ${d.tierKey}${d.overridden ? ' <span class="badge ok">Override</span>' : ''}</td>
-              <td class="num">${d.luckyDip ? 'Lucky Dip' : `£${d.cash.toFixed(2)}`}</td>
-            </tr>
-          `).join('')
-        : `<tr><td colspan="4" class="meta">No winning matches for configured syndicate lines.</td></tr>`;
-
-      document.getElementById('modal-body').innerHTML = `
-        ${overridesHtml}
-        <div style="margin-bottom:12px;">
-          ${item.rounds.map((r, i) => `
-            <div style="margin-bottom:6px;">
-              <span class="meta" style="display:inline-block;min-width:74px;">${r.label || `Round ${i + 1}`}:</span>
-              ${formatBalls(r)}
+        const periodsHtml = historyEntries.map(entry => {
+          const pBalls = (Array.isArray(entry.numbers) && entry.numbers.length)
+            ? renderBalls(entry.numbers)
+            : `<div class="meta">No numbers recorded.</div>`;
+          return `
+            <div class="history-period">
+              <div class="history-dates"><strong>${escapeHtml(entry.label)}</strong> · ${escapeHtml(formatPlayDays(entry.playDays))}</div>
+              ${pBalls}
             </div>
-          `).join('')}
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Line</th><th>Round</th><th>Tier</th><th class="num">Payout</th></tr>
-            </thead>
-            <tbody>${hitsHtml}</tbody>
-          </table>
-        </div>
-      `;
-      document.getElementById('modal-backdrop').classList.remove('hidden');
+          `;
+        }).join("");
+
+        return `
+          <div class="player-row">
+            <div class="row-head">
+              <div>
+                <strong>${escapeHtml(p.name)}</strong>
+                <div class="meta"><span class="${dateCls}">${escapeHtml(status.rangeText)}</span> · ${escapeHtml(formatPlayDays((status.periods[status.periods.length-1]||{}).playDays || p.playDays))}${historyEntries.length > 1 ? ` · ${historyEntries.length} line periods` : ""}</div>
+              </div>
+              <button class="history-toggle-btn" type="button" data-action="history" data-id="${escapeHtml(p.id)}" aria-expanded="false" title="Show number history">
+                <span>History</span>
+                <span class="caret">▼</span>
+              </button>
+            </div>
+            ${numsHtml}
+            <div class="player-history-panel" id="history-${escapeHtml(p.id)}">
+              <div class="section-tag">Number History</div>
+              ${periodsHtml}
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
-    function refreshAll() {
-      evaluateAllDraws();
-      renderKPIs();
-      renderDrawsTable();
-      renderLines();
-      renderMembers();
+    function renderPlayers() {
+      const listEl = document.getElementById("players-list");
+      const expiredEl = document.getElementById("expired-players-list");
+      const activeCountEl = document.getElementById("active-player-count");
+      const expiredCountEl = document.getElementById("expired-player-count");
+
+      const sortedPlayers = players.slice().sort((a, b) =>
+        String(a.name || "").localeCompare(String(b.name || ""), "en-GB", { sensitivity: "base" })
+      );
+
+      const activePlayers = sortedPlayers.filter(p => getPlayerDateStatus(p).isActiveNow);
+      const expiredPlayers = sortedPlayers.filter(p => !getPlayerDateStatus(p).isActiveNow);
+
+      activeCountEl.textContent = activePlayers.length;
+      expiredCountEl.textContent = expiredPlayers.length;
+
+      listEl.innerHTML = activePlayers.length
+        ? renderPlayerRows(activePlayers)
+        : `<div class="meta">No active players. Go to <strong>Settings → Add Player</strong> to add one.</div>`;
+
+      expiredEl.innerHTML = expiredPlayers.length
+        ? renderPlayerRows(expiredPlayers)
+        : `<div class="meta">No expired players.</div>`;
+
+      document.querySelectorAll("#tab-players button[data-action='history']").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const panel = document.getElementById(`history-${btn.dataset.id}`);
+          if (!panel) return;
+          const isOpen = panel.classList.toggle("open");
+          btn.setAttribute("aria-expanded", String(isOpen));
+        });
+      });
+
+      const settingsListEl = document.getElementById("settings-players-list");
+      if (settingsListEl) {
+        settingsListEl.innerHTML = sortedPlayers.map(p => `
+          <div class="manage-player-row">
+            <div>
+              <strong>${escapeHtml(p.name)}</strong>
+              <span class="meta">· ${escapeHtml(formatPlayDays(p.playDays))}</span>
+            </div>
+            <div class="row-actions">
+              <button class="btn-secondary btn-sm" type="button" data-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
+              <button class="btn-danger btn-sm" type="button" data-action="delete" data-id="${escapeHtml(p.id)}">Delete</button>
+            </div>
+          </div>
+        `).join("");
+        settingsListEl.querySelectorAll("button[data-action='edit']").forEach(btn => {
+          btn.addEventListener("click", () => startEditPlayer(btn.dataset.id));
+        });
+        settingsListEl.querySelectorAll("button[data-action='delete']").forEach(btn => {
+          btn.addEventListener("click", () => deletePlayer(btn.dataset.id));
+        });
+      }
     }
 
-    async function loadResults() {
-      hideBanner();
+    function startEditPlayer(id) {
+      const p = players.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById("player-edit-id").value = p.id;
+      document.getElementById("player-name").value = p.name;
+      document.getElementById("player-joined").value = p.joinedDate || "2026-01-01";
+      document.getElementById("player-end").value = p.endDate || "";
+      document.getElementById("player-days").value = p.playDays || "both";
+      document.getElementById("player-numbers").value = Array.isArray(p.numbers) ? p.numbers.join(" ") : "";
+      document.getElementById("player-form-title").textContent = "Edit Player";
+      document.getElementById("player-save-btn").textContent = "Save Changes";
+      document.getElementById("player-cancel-btn").style.display = "inline-block";
+      const formCard = document.getElementById("player-form-card");
+      formCard.open = true;
+      switchTab("settings");
+      formCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => document.getElementById("player-name").focus(), 200);
+    }
+
+    function resetPlayerForm() {
+      document.getElementById("player-edit-id").value = "";
+      document.getElementById("player-form").reset();
+      document.getElementById("player-joined").value = "2026-01-01";
+      document.getElementById("player-end").value = "";
+      document.getElementById("player-days").value = "both";
+      document.getElementById("player-numbers").value = "";
+      document.getElementById("player-form-title").textContent = "Add Player";
+      document.getElementById("player-save-btn").textContent = "Add Player";
+      document.getElementById("player-cancel-btn").style.display = "none";
+    }
+
+    function refreshViews() {
+      invalidateDrawCache();
+      renderPlayers();
+      if (draws.length) {
+        renderMonthDraws(document.getElementById("month-select").value);
+        renderPrizePot();
+      }
+    }
+
+    async function deletePlayer(id) {
+      if (!isAdmin) return;
+      const p = players.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`Delete player "${p.name}" and update syndicate.json on GitHub?`)) return;
+      const prev = players.slice();
+      players = players.filter(x => x.id !== id);
+      setAdminSyncStatus("Saving to GitHub…");
       try {
-        const res = await fetch(`./results.json?v=${encodeURIComponent(APP_VERSION)}`, {
-          cache: 'no-store',
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        state.draws = Array.isArray(data.draws) ? data.draws : (Array.isArray(data) ? data : []);
-        refreshAll();
+        await commitPlayersToGithub(`Remove player ${p.name}`);
+        repoPlayers = players.map(x => ({ ...x }));
+        refreshViews();
+        if (document.getElementById("player-edit-id").value === id) resetPlayerForm();
+        setAdminSyncStatus("Saved to GitHub!");
       } catch (err) {
-        showBanner(
-          `Could not load ./results.json (${err.message}). Make sure index.html is served alongside results.json.`,
-          true
-        );
-        refreshAll();
+        players = prev;
+        setAdminSyncStatus(err.message, true);
+        alert("Could not save to GitHub: " + err.message);
       }
     }
 
-    function exportCSV() {
-      const rows = getFilteredDraws();
-      const header = ['Date', 'DrawNumber', 'Format', 'Rolldown', 'Unverified', 'LuckyDips', 'CashGBP'];
-      const lines = [header.join(',')];
-      for (const item of rows) {
-        const fmt = item.draw.date >= TWO_ROUND_CUTOFF ? 'two_round' : 'legacy';
-        lines.push([
-          item.draw.date || '',
-          item.draw.drawNumber ?? '',
-          fmt,
-          item.isRolldown ? 'yes' : 'no',
-          item.isUnverified ? 'yes' : 'no',
-          item.luckyDips,
-          item.cash.toFixed(2),
-        ].join(','));
+    document.getElementById("player-cancel-btn").addEventListener("click", resetPlayerForm);
+
+    document.getElementById("player-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!isAdmin) {
+        showPlayerFeedback("Unlock Admin Mode first.", true);
+        return;
       }
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `family-lotto-syndicate-v${APP_VERSION}.csv`;
-      a.click();
+      const editId = document.getElementById("player-edit-id").value;
+      const name = document.getElementById("player-name").value.trim();
+      const joinedDate = document.getElementById("player-joined").value || "2026-01-01";
+      const endDate = document.getElementById("player-end").value || "";
+      const playDays = document.getElementById("player-days").value || "both";
+      const numbers = parseNumbersInput(document.getElementById("player-numbers").value);
+
+      if (!name) {
+        showPlayerFeedback("Name is required.", true);
+        return;
+      }
+      if (endDate && endDate < joinedDate) {
+        showPlayerFeedback("End date cannot be before start date.", true);
+        return;
+      }
+      if (numbers === null) {
+        showPlayerFeedback("Enter either 6 numbers (1–59) or leave blank.", true);
+        return;
+      }
+
+      const prev = players.slice();
+      const commitMsg = editId ? `Update player ${name}` : `Add player ${name}`;
+      if (editId) {
+        players = players.map(p => p.id === editId ? { ...p, name, joinedDate, endDate, playDays, shares: 1, active: true, numbers } : p);
+      } else {
+        players.push({ id: `player-${Date.now()}`, name, joinedDate, endDate, playDays, shares: 1, active: true, numbers });
+      }
+
+      const saveBtn = document.getElementById("player-save-btn");
+      saveBtn.disabled = true;
+      showPlayerFeedback("Saving to GitHub…");
+      try {
+        await commitPlayersToGithub(commitMsg);
+        repoPlayers = players.map(p => ({ ...p }));
+        refreshViews();
+        resetPlayerForm();
+        showPlayerFeedback("Saved to GitHub!");
+        setAdminSyncStatus("Saved to GitHub!");
+      } catch (err) {
+        players = prev;
+        showPlayerFeedback(err.message, true);
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    function buildExportObject() {
+      const base = syndicate ? { ...syndicate } : { syndicateName: "Family Lotto Syndicate", costPerLine: 2, lines: [] };
+      base.members = players.filter(p => p.active).map(p => p.name);
+      base.players = players;
+      return base;
     }
 
-    // Event wiring
-    document.querySelectorAll('.tab').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        ['draws', 'lines', 'members', 'rules'].forEach((id) => {
-          document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== btn.dataset.tab);
+    async function tryRestoreAdmin() {
+      const repoInput = document.getElementById("gh-repo");
+      if (repoInput && !repoInput.value) {
+        repoInput.value = detectDefaultRepo();
+      }
+      try {
+        const raw = localStorage.getItem(ADMIN_KEY_STORAGE);
+        if (!raw) return;
+        const cfg = JSON.parse(raw);
+        if (!cfg || !cfg.repo || !cfg.token) return;
+        fileSha = await fetchGithubFileMeta(cfg);
+        adminConfig = cfg;
+        isAdmin = true;
+        updateAdminUI();
+        renderPlayers();
+      } catch (_) {
+        localStorage.removeItem(ADMIN_KEY_STORAGE);
+        adminConfig = null;
+        isAdmin = false;
+        updateAdminUI();
+      }
+    }
+
+    document.getElementById("admin-unlock-btn").addEventListener("click", async () => {
+      const repo = document.getElementById("gh-repo").value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, "");
+      const branch = document.getElementById("gh-branch").value.trim() || "main";
+      const token = document.getElementById("gh-token").value.trim();
+
+      if (!repo || !repo.includes("/")) {
+        setAdminFeedback("Enter repo as owner/repo (e.g. username/lotto).", true);
+        return;
+      }
+      if (!token) {
+        setAdminFeedback("Please paste your GitHub token.", true);
+        return;
+      }
+
+      const btn = document.getElementById("admin-unlock-btn");
+      btn.disabled = true;
+      setAdminFeedback("Verifying token with GitHub…");
+      try {
+        const cfg = { repo, branch, token };
+        fileSha = await fetchGithubFileMeta(cfg);
+        adminConfig = cfg;
+        isAdmin = true;
+        localStorage.setItem(ADMIN_KEY_STORAGE, JSON.stringify(cfg));
+        document.getElementById("gh-token").value = "";
+        setAdminFeedback("");
+        updateAdminUI();
+        renderPlayers();
+        setAdminSyncStatus("Admin mode unlocked.");
+      } catch (err) {
+        isAdmin = false;
+        adminConfig = null;
+        setAdminFeedback(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("admin-lock-btn").addEventListener("click", () => {
+      localStorage.removeItem(ADMIN_KEY_STORAGE);
+      adminConfig = null;
+      isAdmin = false;
+      fileSha = null;
+      resetPlayerForm();
+      updateAdminUI();
+      renderPlayers();
+    });
+
+    tryRestoreAdmin();
+
+    /* ---- Prize Evaluation ---- */
+    function getRolldownOverride(draw, tierKey, numericTier) {
+      const overrides = draw && draw.rolldown && draw.rolldown.tierOverrides;
+      if (!overrides || typeof overrides !== "object") return null;
+      const candidates = [tierKey, String(tierKey), numericTier, String(numericTier)];
+      for (const k of candidates) {
+        if (k !== null && k !== undefined && Object.prototype.hasOwnProperty.call(overrides, k)) {
+          const val = Number(overrides[k]);
+          if (Number.isFinite(val)) return val;
+        }
+      }
+      return null;
+    }
+
+    function evalRound(lineMain, round, drawDate, draw = null) {
+      const isTwoRound = !drawDate || drawDate >= TWO_ROUND_START;
+      const isPre2018 = drawDate && drawDate < FIXED_2018_START;
+      const table = isTwoRound ? PRIZES_NEW : (isPre2018 ? PRIZES_PRE_2018 : PRIZES_FIXED_2018);
+      const mainSet = new Set(round.main);
+      const matches = lineMain.filter(n => mainSet.has(n));
+      const bonusHit = round.bonus !== null && lineMain.includes(round.bonus);
+      let prize = 0, label = "No prize", isWin = false, isOverride = false;
+
+      if (matches.length === 6) {
+        const jpOverride = getRolldownOverride(draw, "6", 6);
+        if (jpOverride !== null) {
+          prize = jpOverride;
+          label = `£${prize.toLocaleString()} (Rolldown)`;
+          isOverride = true;
+        } else {
+          label = "Jackpot!";
+        }
+        isWin = true;
+      } else if (matches.length === 5 && bonusHit) {
+        const ov = getRolldownOverride(draw, "5+bonus", 5);
+        prize = ov !== null ? ov : (isPre2018 ? 50000 : 1000000);
+        isOverride = ov !== null;
+        label = isOverride
+          ? `£${prize.toLocaleString()} (5 + Bonus Rolldown)`
+          : (isPre2018 ? "Est. £50,000 (5 + Bonus)" : "£1,000,000 (5 + Bonus)");
+        isWin = true;
+      } else if (matches.length === 2 && !isTwoRound) {
+        const ov = getRolldownOverride(draw, "2", 2);
+        if (ov !== null) {
+          prize = ov;
+          label = `£${prize.toLocaleString()} (Match 2 Rolldown)`;
+          isOverride = true;
+          isWin = true;
+        } else {
+          prize = 0; label = "Lucky Dip (Match 2)"; isWin = true;
+        }
+      } else if (table[matches.length] || getRolldownOverride(draw, String(matches.length), matches.length) !== null) {
+        const ov = getRolldownOverride(draw, String(matches.length), matches.length);
+        prize = ov !== null ? ov : table[matches.length];
+        isOverride = ov !== null;
+        label = isOverride
+          ? `£${prize.toLocaleString()} (Match ${matches.length} Rolldown)`
+          : `${isPre2018 && matches.length >= 4 ? "Est. " : ""}£${prize.toLocaleString()} (Match ${matches.length})`;
+        isWin = true;
+      }
+
+      return { matches, bonusHit, prize, label, isWin, isOverride };
+    }
+
+    function renderBalls(nums, hitSet = new Set(), bonusNum = null, bonusHit = false, matchedBonusNum = null) {
+      const html = nums.map(n => {
+        const cls = hitSet.has(n) ? 'hit' : (matchedBonusNum !== null && n === matchedBonusNum ? 'bonus' : '');
+        return `<span class="ball ${cls}">${n}</span>`;
+      }).join("");
+      const bonusHtml = bonusNum !== null
+        ? `<span style="color:#94a3b8;margin:0 2px;">+</span><span class="ball ${bonusHit ? 'bonus' : ''}">${bonusNum}</span>`
+        : "";
+      return `<div class="balls">${html}${bonusHtml}</div>`;
+    }
+
+    /* ---- Results Tab: Month Selector + Expandable Draw List ---- */
+    function populateMonthSelect(previousYear) {
+      const select = document.getElementById("month-select");
+      const years = [...new Set(draws.map(d => (d.date || "").slice(0, 4)).filter(Boolean))]
+        .sort((a, b) => b.localeCompare(a));
+      select.innerHTML = years.map(y => `<option value="${y}">${escapeHtml(y)}</option>`).join("");
+      select.onchange = e => renderMonthDraws(e.target.value);
+
+      const currentYear = String(new Date().getFullYear());
+      if (previousYear && years.includes(previousYear)) {
+        select.value = previousYear;
+      } else if (years.includes(currentYear)) {
+        select.value = currentYear;
+      } else if (years.length) {
+        select.value = years[0];
+      }
+      return select.value;
+    }
+
+    function buildDrawsHtml(monthDraws) {
+      if (!monthDraws.length) {
+        return `<div class="meta">No draws found for this month.</div>`;
+      }
+      return monthDraws.map(draw => {
+        const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
+        let drawCash = 0;
+        let drawJackpot = false;
+        let matchedPlayersCount = 0;
+
+        const lines = getActiveLines(draw.date);
+        const winnerDetailHtml = lines.map(line => {
+          const evals = rounds.map(r => ({ round: r, res: evalRound(line.main, r, draw.date, draw) }));
+          const winningEvals = evals.filter(e => e.res.isWin);
+          if (!winningEvals.length) return "";
+
+          matchedPlayersCount += 1;
+          const lineCash = winningEvals.reduce((s, e) => s + e.res.prize, 0);
+          const lineJackpot = winningEvals.some(e => e.res.label === "Jackpot!");
+          drawCash += lineCash;
+          if (lineJackpot) drawJackpot = true;
+
+          const pillsHtml = winningEvals.map(e =>
+            `<span class="match-pill ${e.res.label === 'Jackpot!' ? 'jackpot' : 'hit'}">${escapeHtml(e.res.label)}</span>`
+          ).join("");
+
+          const roundsHtml = winningEvals.map(e => {
+            const hitSet = new Set(e.res.matches);
+            return `
+              <div class="round-inline">
+                <span>Round ${e.round.round}</span>
+                ${renderBalls(line.main, hitSet, null, false, e.res.bonusHit ? e.round.bonus : null)}
+              </div>`;
+          }).join("");
+
+          return `
+            <div class="winner-card">
+              <div class="row-head">
+                <strong>${escapeHtml(line.label)}</strong>
+                <div class="pill-group">${pillsHtml}</div>
+              </div>
+              ${roundsHtml}
+            </div>`;
+        }).filter(Boolean).join("");
+
+        let pillClass = "none";
+        let pillText = "0 matched";
+        if (drawJackpot) {
+          pillClass = "jackpot";
+          pillText = `Jackpot! · ${matchedPlayersCount} matched`;
+        } else if (matchedPlayersCount > 0) {
+          pillClass = "hit";
+          pillText = `${matchedPlayersCount} player${matchedPlayersCount === 1 ? "" : "s"} matched`;
+        }
+
+        const winningBallsHtml = rounds.map(r => `
+          <div class="round-inline">
+            <strong>Round ${r.round}</strong>
+            ${renderBalls(r.main, new Set(), r.bonus)}
+          </div>
+        `).join("");
+
+        const drawPrizeInline = drawJackpot
+          ? `<span class="prize">Jackpot!</span>`
+          : (drawCash > 0 ? `<span class="prize">£${drawCash.toLocaleString()}</span>` : "");
+
+        return `
+          <details class="draw-card">
+            <summary>
+              <div class="controls" style="gap:0.6rem;">
+                <strong>${formatDrawDate(draw.date)}</strong>
+                ${draw && draw.rolldown && draw.rolldown.isRolldown ? '<span class="badge">Rolldown</span>' : ''}
+                ${drawPrizeInline}
+              </div>
+              <div class="draw-summary-right">
+                <span class="match-pill ${pillClass}">${pillText}</span>
+                <span class="caret">▼</span>
+              </div>
+            </summary>
+            <div class="draw-details-body">
+              <div class="draw-result-banner">
+                <div class="section-tag">Official Draw Result</div>
+                ${winningBallsHtml}
+              </div>
+              <div style="margin-top:0.85rem;">
+                <div class="section-tag">Winning Players</div>
+                ${winnerDetailHtml || `<div class="meta">No winning matches for this draw.</div>`}
+              </div>
+            </div>
+          </details>
+        `;
+      }).join("");
+    }
+
+    function getDrawEvaluation(draw) {
+      const sig = players.map(p => `${p.id || p.name}:${p.active !== false ? 1 : 0}:${(p.periods||[]).map(x=>`${x.from}-${x.to}-${(x.numbers||[]).join(",")}`).join("|") || (p.numbers||[]).join(",")}`).join(";"); const rSig = JSON.stringify((draw && draw.rolldown && draw.rolldown.tierOverrides) || null); const key = `${draw.date}|${rSig}|${sig}`;
+      if (drawEvalCache.has(key)) return drawEvalCache.get(key);
+      const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
+      const lines = getActiveLines(draw.date);
+      let cash = 0, hits = 0, luckyDips = 0, jackpot = false, matchedPlayersCount = 0;
+      const winners = [];
+
+      lines.forEach(line => {
+        const evals = rounds.map(r => ({ round: r, res: evalRound(line.main, r, draw.date, draw) }));
+        const winningEvals = evals.filter(e => e.res.isWin);
+        if (!winningEvals.length) return;
+        matchedPlayersCount += 1;
+        winningEvals.forEach(e => {
+          hits += 1;
+          if (e.res.label === "Jackpot!") { jackpot = true; }
+          else if (e.res.label.startsWith("Lucky Dip")) { luckyDips += 1; }
+          else { cash += e.res.prize; }
+        });
+        winners.push({ label: line.label, winningEvals });
+      });
+
+      const result = { cash, hits, luckyDips, jackpot, matchedPlayersCount, winners };
+      drawEvalCache.set(key, result);
+      return result;
+    }
+
+    function renderFullYearSummary(container, selectedYear) {
+      const targetYear = selectedYear || String(new Date().getFullYear());
+      const sourceDraws = draws.filter(d => (d.date || "").startsWith(targetYear));
+      const months = [...new Set(sourceDraws.map(d => (d.date || "").slice(0, 7)).filter(Boolean))];
+      if (!months.length) {
+        container.innerHTML = `<div class="card meta">No draws found for the year.</div>`;
+        document.getElementById("month-draw-count").textContent = "";
+        document.getElementById("month-total").textContent = "";
+        return;
+      }
+
+      let yearCash = 0;
+      let yearJackpot = false;
+      let yearWins = 0;
+
+      const cardsHtml = months.map(ym => {
+        const mDraws = sourceDraws.filter(d => (d.date || "").startsWith(ym));
+        let mCash = 0;
+        let mWins = 0;
+        let mJackpot = false;
+        let mWinningDraws = 0;
+
+        mDraws.forEach(draw => {
+          const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
+          const lines = getActiveLines(draw.date);
+          let drawHasWin = false;
+          lines.forEach(line => {
+            rounds.forEach(r => {
+              const res = evalRound(line.main, r, draw.date, draw);
+              if (res.isWin) {
+                drawHasWin = true;
+                mWins += 1;
+                if (res.label === "Jackpot!") mJackpot = true;
+                else mCash += res.prize;
+              }
+            });
+          });
+          if (drawHasWin) mWinningDraws += 1;
+        });
+
+        yearCash += mCash;
+        yearWins += mWins;
+        if (mJackpot) yearJackpot = true;
+
+        return `
+          <details class="year-month-card">
+            <summary>
+              <div class="row-head">
+                <strong>${escapeHtml(formatMonthLabel(ym))}</strong>
+                <div class="draw-summary-right">
+                  <span class="prize">${mJackpot ? "Jackpot!" : `£${mCash.toLocaleString()}`}</span>
+                  <span class="caret">▼</span>
+                </div>
+              </div>
+              <div class="year-month-sub">
+                <span>${mDraws.length} draw${mDraws.length === 1 ? "" : "s"}</span>
+                <span>${mWinningDraws} winning draw${mWinningDraws === 1 ? "" : "s"}</span>
+                <span>${mWins} winning hit${mWins === 1 ? "" : "s"}</span>
+              </div>
+            </summary>
+            <div class="year-month-body">
+              ${buildDrawsHtml(mDraws)}
+            </div>
+          </details>
+        `;
+      }).join("");
+
+      container.innerHTML = cardsHtml;
+
+      document.getElementById("month-draw-count").textContent =
+        `${sourceDraws.length} draws · ${yearWins} winning hit${yearWins === 1 ? "" : "s"}`;
+      document.getElementById("month-total").textContent =
+        yearJackpot ? "Year total: Jackpot!" : `Year total: £${yearCash.toLocaleString()}`;
+    }
+
+    function renderMonthDraws(ym) {
+      const container = document.getElementById("month-draws-list");
+      renderFullYearSummary(container, ym);
+      return;
+      const monthDraws = draws.filter(d => (d.date || "").startsWith(ym));
+      document.getElementById("month-draw-count").textContent =
+        `${monthDraws.length} draw${monthDraws.length === 1 ? "" : "s"}`;
+
+      let monthCash = 0;
+      let monthJackpot = false;
+      monthDraws.forEach(draw => {
+        const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
+        const lines = getActiveLines(draw.date);
+        lines.forEach(line => {
+          rounds.forEach(r => {
+            const res = evalRound(line.main, r, draw.date, draw);
+            if (res.isWin) {
+              if (res.label === "Jackpot!") monthJackpot = true;
+              else monthCash += res.prize;
+            }
+          });
         });
       });
-    });
 
-    document.getElementById('filter-search').addEventListener('input', renderDrawsTable);
-    document.getElementById('filter-scope').addEventListener('change', renderDrawsTable);
-    document.getElementById('btn-reload').addEventListener('click', loadResults);
-    document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
-    document.getElementById('btn-close-modal').addEventListener('click', () => {
-      document.getElementById('modal-backdrop').classList.add('hidden');
-    });
-    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
-      if (e.target.id === 'modal-backdrop') {
-        document.getElementById('modal-backdrop').classList.add('hidden');
+      container.innerHTML = buildDrawsHtml(monthDraws);
+      document.getElementById("month-total").textContent =
+        monthJackpot ? "Month total: Jackpot!" : `Month total: £${monthCash.toLocaleString()}`;
+    }
+
+    /* ---- Prize Pot Tab Rendering (Years only) ---- */
+    function populatePotYearSelect() {
+      const select = document.getElementById("pot-period");
+      const years = [...new Set(draws.map(d => (d.date || "").slice(0, 4)).filter(Boolean))]
+        .sort((a, b) => b.localeCompare(a));
+      const prev = select.value;
+      select.innerHTML = years.map(y => `<option value="${y}">${escapeHtml(y)}</option>`).join("");
+      const currentYear = String(new Date().getFullYear());
+      if (prev && years.includes(prev)) {
+        select.value = prev;
+      } else if (years.includes(currentYear)) {
+        select.value = currentYear;
+      } else if (years.length) {
+        select.value = years[0];
       }
-    });
+      return select.value;
+    }
 
-    document.getElementById('btn-add-line').addEventListener('click', () => {
-      const label = document.getElementById('line-label').value.trim() || `Line ${state.config.lines.length + 1}`;
-      const rawNums = document.getElementById('line-numbers').value;
-      const nums = rawNums
-        .split(/[\s,;]+/)
-        .map((n) => parseInt(n, 10))
-        .filter((n) => Number.isFinite(n) && n >= 1 && n <= 59);
-      const unique = [...new Set(nums)].sort((a, b) => a - b);
+    function renderPrizePot() {
+      const selectedYear = populatePotYearSelect();
+      const filtered = selectedYear
+        ? draws.filter(d => (d.date || "").startsWith(selectedYear))
+        : draws.slice();
 
-      if (unique.length !== 6) {
-        showBanner('Please enter exactly 6 unique numbers between 1 and 59.', true);
-        return;
-      }
+      let totalPot = 0;
+      let totalWinningHits = 0;
+      let luckyDips = 0;
+      let jackpotCount = 0;
+      const winningDraws = [];
 
-      hideBanner();
-      state.config.lines.push({
-        label,
-        main: unique,
-        activeFrom: document.getElementById('line-active-from').value || null,
-      });
-      document.getElementById('line-label').value = '';
-      document.getElementById('line-numbers').value = '';
-      saveConfig();
-      refreshAll();
-    });
+      filtered.forEach(draw => {
+        const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
+        let drawCash = 0;
+        let drawHits = 0;
+        let drawLuckyDips = 0;
+        let drawJackpot = false;
+        const lines = getActiveLines(draw.date);
 
-    document.getElementById('btn-add-member').addEventListener('click', () => {
-      const name = document.getElementById('member-name').value.trim();
-      const shares = parseFloat(document.getElementById('member-shares').value);
-      if (!name || !Number.isFinite(shares) || shares <= 0) {
-        showBanner('Please enter a member name and positive share count.', true);
-        return;
-      }
-      hideBanner();
-      state.config.members.push({ name, shares });
-      document.getElementById('member-name').value = '';
-      saveConfig();
-      renderMembers();
-    });
+        lines.forEach(line => {
+          rounds.forEach(r => {
+            const res = evalRound(line.main, r, draw.date, draw);
+            if (res.isWin) {
+              drawHits += 1;
+              if (res.label === "Jackpot!") drawJackpot = true;
+              else if (res.label.startsWith("Lucky Dip")) drawLuckyDips += 1;
+              else drawCash += res.prize;
+            }
+          });
+        });
 
-    document.getElementById('btn-export-config').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(state.config, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `syndicate-config-v${APP_VERSION}.json`;
-      a.click();
-    });
-
-    document.getElementById('btn-import-config').addEventListener('click', () => {
-      document.getElementById('import-file').click();
-    });
-
-    document.getElementById('import-file').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result));
-          state.config = {
-            lines: Array.isArray(parsed.lines) ? parsed.lines : [],
-            members: Array.isArray(parsed.members) ? parsed.members : [],
-          };
-          saveConfig();
-          refreshAll();
-          showBanner('Config imported successfully.');
-        } catch (err) {
-          showBanner(`Invalid JSON config: ${err.message}`, true);
+        if (drawHits > 0) {
+          totalPot += drawCash;
+          totalWinningHits += drawHits;
+          luckyDips += drawLuckyDips;
+          if (drawJackpot) jackpotCount += 1;
+          winningDraws.push({ date: draw.date, cash: drawCash, hits: drawHits, luckyDips: drawLuckyDips, jackpot: drawJackpot });
         }
-      };
-      reader.readAsText(file);
-    });
+      });
 
-    loadResults();
+      const activePlayersCount = players.filter(p => p.active !== false).length || 1;
+      const equalSplit = totalPot / activePlayersCount;
+
+      document.getElementById("pot-total").textContent = jackpotCount > 0
+        ? `£${totalPot.toLocaleString()} + JP`
+        : `£${totalPot.toLocaleString()}`;
+      document.getElementById("pot-winning-draws").textContent = winningDraws.length;
+      document.getElementById("pot-total-wins").textContent = totalWinningHits;
+      document.getElementById("pot-per-share").textContent = `£${equalSplit.toFixed(2)}`;
+
+      const potLines = [
+        `Calculated across ${filtered.length} draw${filtered.length === 1 ? "" : "s"}.`,
+        `Equal split across ${activePlayersCount} active player${activePlayersCount === 1 ? "" : "s"} (regardless of Wed/Sat draw day).`
+      ];
+      if (luckyDips) {
+        potLines.push(`Includes ${luckyDips} pre-June 2026 Lucky Dip${luckyDips === 1 ? "" : "s"}.`);
+      }
+      document.getElementById("pot-notes").innerHTML = potLines.map(l => `<div>${escapeHtml(l)}</div>`).join("");
+
+
+    }
+
+    document.getElementById("pot-period").addEventListener("change", renderPrizePot);
+
+    /* ---- Data Loading ---- */
+    async function loadData(bustCache = false) {
+      const refreshBtn = document.getElementById("refresh-btn");
+      const refreshStatus = document.getElementById("refresh-status");
+      const dataUpdatedEl = document.getElementById("settings-data-updated");
+      const lastRefreshedEl = document.getElementById("settings-last-refreshed");
+      const ts = `?t=${Date.now()}`;
+      const fetchOpts = { cache: "no-store" };
+
+      if (refreshBtn) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "↻ Refreshing…";
+      }
+      if (bustCache && refreshStatus) {
+        refreshStatus.className = "meta";
+        refreshStatus.textContent = "Checking for updates…";
+      }
+
+      try {
+        if (bustCache && "caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+
+        const [synRes, resRes] = await Promise.all([
+          fetch(`./syndicate.json${ts}`, fetchOpts),
+          fetch(`./results.json${ts}`, fetchOpts)
+        ]);
+        if (!synRes.ok || !resRes.ok) {
+          throw new Error("Failed to fetch JSON files.");
+        }
+        syndicate = await synRes.json();
+        invalidateDrawCache();
+        repoPlayers = normalizePlayers(syndicate);
+        loadPlayersState();
+        renderPlayers();
+
+        const resultData = await resRes.json();
+        draws = resultData.draws || [];
+
+        document.getElementById("syndicate-title").textContent = syndicate.syndicateName;
+        dataUpdatedEl.textContent = formatDateTime(resultData.updatedAt);
+
+        const nowIso = new Date().toISOString();
+        lastRefreshedEl.textContent = formatDateTime(nowIso);
+
+        const prevMonth = document.getElementById("month-select").value;
+        const selectedMonth = populateMonthSelect(prevMonth);
+        if (draws.length) {
+          renderMonthDraws(selectedMonth);
+          renderPrizePot();
+        }
+
+        if (bustCache && refreshStatus) {
+          refreshStatus.className = "success";
+          refreshStatus.textContent = "Updated!";
+          setTimeout(() => { if (refreshStatus.textContent === "Updated!") refreshStatus.textContent = ""; }, 3000);
+        }
+      } catch (err) {
+        dataUpdatedEl.innerHTML =
+          `<span class="error">Could not load syndicate.json / results.json.</span>`;
+        if (refreshStatus) {
+          refreshStatus.className = "error";
+          refreshStatus.textContent = "Refresh failed.";
+        }
+      } finally {
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = "↻ Refresh";
+        }
+      }
+    }
+
+    document.getElementById("refresh-btn").addEventListener("click", () => loadData(true));
+
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    loadData();
   </script>
 </body>
 </html>
