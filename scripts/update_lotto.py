@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 START_DATE = "2018-01-01"
-ENABLE_BREAKDOWN_SCRAPE = False  # lottery.co.uk times out on GitHub Actions runners
+ENABLE_BREAKDOWN_SCRAPE = False
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
     "Accept": "application/xml,text/xml,*/*;q=0.8",
@@ -61,10 +61,28 @@ def main():
 
         if rounds:
             existing_draw = draws_by_date.get(dt, {})
+            existing_history = existing_draw.get("history")
+
+            if existing_history:
+                history = dict(existing_history)
+            elif existing_draw:
+                history = {
+                    "isHistorical": True,
+                    "source": "legacy_import",
+                    "rolldownVerified": "rolldown" in existing_draw,
+                }
+            else:
+                history = {
+                    "isHistorical": False,
+                    "source": "xml_feed",
+                    "rolldownVerified": False,
+                }
+
             entry = {
                 "drawNumber": int(draw_num_raw) if draw_num_raw.isdigit() else existing_draw.get("drawNumber"),
                 "date": dt,
                 "rounds": rounds,
+                "history": history,
             }
             if "rolldown" in existing_draw:
                 rd = dict(existing_draw["rolldown"])
