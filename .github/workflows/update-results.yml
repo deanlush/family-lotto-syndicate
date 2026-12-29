@@ -126,4 +126,21 @@ jobs:
                           main.append(int(txt))
                   bonus_el = balls_el.find("./bonus-ball")
                   bonus_txt = (bonus_el.text or "").strip() if bonus_el is not None else ""
-                  bonus
+                  bonus = int(bonus_txt) if bonus_txt.isdigit() else None
+                  if len(main) == 6:
+                      rounds.append({
+                          "round": idx,
+                          "main": main,
+                          "bonus": bonus,
+                      })
+
+              if rounds:
+                  existing_draw = draws_by_date.get(dt, {})
+                  draws_by_date[dt] = {
+                      "drawNumber": int(draw_num_raw) if draw_num_raw.isdigit() else existing_draw.get("drawNumber"),
+                      "date": dt,
+                      "rounds": rounds,
+                      **({"rolldown": existing_draw["rolldown"]} if "rolldown" in existing_draw else {}),
+                  }
+                  updated_dates.add(dt)
+                  print(f"Parsed draw {draw_num_raw} ({dt}) with {len(rounds)} round(
