@@ -9,13 +9,11 @@
     "Chris (old1)",
     "Michelle (old1)",
     "Dad",
-    "Mum",
+    "Mavis",
     "Dean",
     "Katie",
     "Chris (old2)",
-    "Michelle (old2)",
-    "Chris",
-    "Michelle"
+    "Michelle (old2)"
   ],
   "players": [
     {
@@ -139,7 +137,7 @@
     },
     {
       "id": "player-8",
-      "name": "Mum",
+      "name": "Mavis",
       "joinedDate": "2016-02-06",
       "endDate": "",
       "shares": 1,
@@ -193,9 +191,9 @@
       "name": "Chris (old2)",
       "joinedDate": "2018-01-13",
       "endDate": "2022-01-06",
-      "playDays": "wed",
       "shares": 1,
       "active": true,
+      "playDays": "wed",
       "numbers": [
         9,
         15,
@@ -210,9 +208,9 @@
       "name": "Michelle (old2)",
       "joinedDate": "2018-01-13",
       "endDate": "2022-01-06",
-      "playDays": "sat",
       "shares": 1,
       "active": true,
+      "playDays": "sat",
       "numbers": [
         9,
         15,
@@ -220,40 +218,6 @@
         31,
         47,
         52
-      ]
-    },
-    {
-      "id": "player-1798541171837",
-      "name": "Chris",
-      "joinedDate": "2022-01-07",
-      "endDate": "",
-      "playDays": "wed",
-      "shares": 1,
-      "active": true,
-      "numbers": [
-        12,
-        20,
-        25,
-        32,
-        41,
-        48
-      ]
-    },
-    {
-      "id": "player-1798541200169",
-      "name": "Michelle",
-      "joinedDate": "2022-01-07",
-      "endDate": "",
-      "playDays": "sat",
-      "shares": 1,
-      "active": true,
-      "numbers": [
-        12,
-        20,
-        25,
-        32,
-        41,
-        48
       ]
     }
   ],
