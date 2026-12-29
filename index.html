@@ -187,6 +187,21 @@
     table.settings-table tr:first-child td { border-top: none; }
     table.settings-table th { color: var(--muted); font-weight: 500; width: 42%; }
 
+    .draw-result-banner {
+      background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 8px;
+      padding: 0.75rem 0.85rem;
+    }
+    .winner-card {
+      background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 8px; padding: 0.75rem 0.85rem; margin-top: 0.6rem;
+    }
+    .winner-card:first-child { margin-top: 0; }
+    .section-tag {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--muted); font-weight: 700; margin-bottom: 0.35rem;
+    }
+
     .version-footer {
       text-align: center; color: var(--muted); font-size: 0.78rem;
       margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border);
@@ -279,15 +294,15 @@
         <table class="settings-table">
           <tbody>
             <tr>
-              <th>Data updated</th>
+              <th>Lottery data last updated on:</th>
               <td id="settings-data-updated">Loading…</td>
             </tr>
             <tr>
-              <th>Last refreshed</th>
+              <th>Last checked:</th>
               <td id="settings-last-refreshed">—</td>
             </tr>
             <tr>
-              <th>Page updated</th>
+              <th>App build:</th>
               <td id="settings-page-updated">—</td>
             </tr>
             <tr>
@@ -331,17 +346,6 @@
                 Joined / Active From
                 <input id="player-joined" type="date" value="2026-01-01" />
               </label>
-              <label class="field">
-                Shares
-                <input id="player-shares" type="number" min="1" step="1" value="1" />
-              </label>
-              <label class="field">
-                Status
-                <select id="player-active">
-                  <option value="true">Active</option>
-                  <option value="false">Inactive</option>
-                </select>
-              </label>
             </div>
             <label class="field" style="margin-top:0.75rem;">
               Player Numbers (6 numbers, 1–59, optional)
@@ -365,8 +369,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.4.0";
-    const PAGE_UPDATED_ISO = "2026-12-29T01:48:00Z";
+    const APP_VERSION = "v1.5.0";
+    const PAGE_UPDATED_ISO = "2026-12-29T02:05:00Z";
     const TWO_ROUND_START = "2026-06-10";
 
     // June 2026 two-round rules vs pre-June 2026 one-round rules
@@ -518,7 +522,7 @@
               <div>
                 <strong>${escapeHtml(p.name)}</strong>
                 ${p.active ? "" : `<span class="meta">(Inactive)</span>`}
-                <div class="meta">Joined: ${escapeHtml(p.joinedDate || "—")} · Shares: ${p.shares}</div>
+                <div class="meta">Joined: ${escapeHtml(p.joinedDate || "—")}</div>
               </div>
               <div class="row-actions">
                 <button class="btn-secondary btn-sm" type="button" data-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
@@ -544,8 +548,6 @@
       document.getElementById("player-edit-id").value = p.id;
       document.getElementById("player-name").value = p.name;
       document.getElementById("player-joined").value = p.joinedDate || "2026-01-01";
-      document.getElementById("player-shares").value = p.shares || 1;
-      document.getElementById("player-active").value = String(p.active !== false);
       document.getElementById("player-numbers").value = Array.isArray(p.numbers) ? p.numbers.join(" ") : "";
       document.getElementById("player-form-title").textContent = "Edit Player";
       document.getElementById("player-save-btn").textContent = "Save Changes";
@@ -561,8 +563,6 @@
       document.getElementById("player-edit-id").value = "";
       document.getElementById("player-form").reset();
       document.getElementById("player-joined").value = "2026-01-01";
-      document.getElementById("player-shares").value = 1;
-      document.getElementById("player-active").value = "true";
       document.getElementById("player-numbers").value = "";
       document.getElementById("player-form-title").textContent = "Add Player";
       document.getElementById("player-save-btn").textContent = "Add Player";
@@ -595,8 +595,8 @@
       const editId = document.getElementById("player-edit-id").value;
       const name = document.getElementById("player-name").value.trim();
       const joinedDate = document.getElementById("player-joined").value || "2026-01-01";
-      const shares = Math.max(1, parseInt(document.getElementById("player-shares").value, 10) || 1);
-      const active = document.getElementById("player-active").value === "true";
+      const shares = 1;
+      const active = true;
       const numbers = parseNumbersInput(document.getElementById("player-numbers").value);
 
       if (!name) {
@@ -609,10 +609,10 @@
       }
 
       if (editId) {
-        players = players.map(p => p.id === editId ? { ...p, name, joinedDate, shares, active, numbers } : p);
+        players = players.map(p => p.id === editId ? { ...p, name, joinedDate, shares: 1, active: true, numbers } : p);
         showPlayerFeedback("Player updated.");
       } else {
-        players.push({ id: `player-${Date.now()}`, name, joinedDate, shares, active, numbers });
+        players.push({ id: `player-${Date.now()}`, name, joinedDate, shares: 1, active: true, numbers });
         showPlayerFeedback("Player added.");
       }
 
@@ -726,41 +726,35 @@
         let drawJackpot = false;
         let matchedPlayersCount = 0;
 
-        const playerDetailHtml = lines.map(line => {
+        const winnerDetailHtml = lines.map(line => {
           const evals = rounds.map(r => ({ round: r, res: evalRound(line.main, r, draw.date) }));
-          const anyWin = evals.some(e => e.res.isWin);
-          const anyBallMatch = evals.some(e => e.res.matches.length > 0 || e.res.bonusHit);
+          const winningEvals = evals.filter(e => e.res.isWin);
+          if (!winningEvals.length) return "";
 
-          if (anyWin) matchedPlayersCount += 1;
-
-          const lineCash = evals.reduce((s, e) => s + e.res.prize, 0);
-          const lineJackpot = evals.some(e => e.res.label === "Jackpot!");
+          matchedPlayersCount += 1;
+          const lineCash = winningEvals.reduce((s, e) => s + e.res.prize, 0);
+          const lineJackpot = winningEvals.some(e => e.res.label === "Jackpot!");
           drawCash += lineCash;
           if (lineJackpot) drawJackpot = true;
 
-          // Only show players who matched at least one winning tier OR matched any ball
-          if (!anyWin && !anyBallMatch) return "";
-
-          const roundsHtml = evals.map(e => {
+          const roundsHtml = winningEvals.map(e => {
             const hitSet = new Set(e.res.matches);
-            const prizeBadge = e.res.isWin
-              ? `<span class="match-pill ${e.res.label === 'Jackpot!' ? 'jackpot' : 'hit'}">${escapeHtml(e.res.label)}</span>`
-              : `<span class="meta">${e.res.matches.length} ball${e.res.matches.length === 1 ? "" : "s"} matched</span>`;
             return `
               <div class="round-box">
                 <div class="row-head">
                   <span>Round ${e.round.round}</span>
-                  ${prizeBadge}
+                  <span class="match-pill ${e.res.label === 'Jackpot!' ? 'jackpot' : 'hit'}">${escapeHtml(e.res.label)}</span>
                 </div>
+                <div class="section-tag" style="margin-top:0.35rem;">Player's numbers (matched highlighted)</div>
                 ${renderBalls(line.main, hitSet)}
               </div>`;
           }).join("");
 
           return `
-            <div class="player-match-detail">
+            <div class="winner-card">
               <div class="row-head">
                 <strong>${escapeHtml(line.label)}</strong>
-                ${anyWin ? `<span class="prize">${lineJackpot ? "Jackpot!" : (lineCash > 0 ? `£${lineCash.toLocaleString()}` : "Lucky Dip")}</span>` : `<span class="meta">No prize</span>`}
+                <span class="prize">${lineJackpot ? "Jackpot!" : (lineCash > 0 ? `£${lineCash.toLocaleString()}` : "Lucky Dip")}</span>
               </div>
               ${roundsHtml}
             </div>`;
@@ -781,17 +775,21 @@
 
         const winningBallsHtml = rounds.map(r => `
           <div class="round-box">
-            <strong>Round ${r.round} winning numbers:</strong>
+            <strong>Round ${r.round}</strong>
             ${renderBalls(r.main, new Set(), r.bonus)}
           </div>
         `).join("");
 
+        const drawPrizeInline = drawJackpot
+          ? `<span class="prize">Jackpot!</span>`
+          : (drawCash > 0 ? `<span class="prize">£${drawCash.toLocaleString()}</span>` : "");
+
         return `
           <details class="draw-card">
             <summary>
-              <div class="draw-summary-left">
+              <div class="controls" style="gap:0.6rem;">
                 <strong>${formatDrawDate(draw.date)}</strong>
-                <span class="meta">${rounds.length} round${rounds.length === 1 ? "" : "s"}${drawCash > 0 ? ` · £${drawCash.toLocaleString()} won` : ""}</span>
+                ${drawPrizeInline}
               </div>
               <div class="draw-summary-right">
                 <span class="match-pill ${pillClass}">${pillText}</span>
@@ -799,9 +797,13 @@
               </div>
             </summary>
             <div class="draw-details-body">
-              ${winningBallsHtml}
+              <div class="draw-result-banner">
+                <div class="section-tag">Official Draw Result</div>
+                ${winningBallsHtml}
+              </div>
               <div style="margin-top:0.85rem;">
-                ${playerDetailHtml || `<div class="meta">No players matched any numbers in this draw.</div>`}
+                <div class="section-tag">Winning Players</div>
+                ${winnerDetailHtml || `<div class="meta">No winning matches for this draw.</div>`}
               </div>
             </div>
           </details>
