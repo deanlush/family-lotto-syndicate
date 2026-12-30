@@ -355,17 +355,15 @@
         <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="players">Players</button>
         <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="settings">Settings</button>
       </nav>
-    </div>
-
-    <!-- GLOBAL YEAR FILTER BUBBLE (applies across Results & Prize Pot) -->
-    <div class="card" id="global-year-bar" style="padding:0.75rem 1rem; margin-bottom:1rem;">
-      <div class="controls" style="justify-content:space-between;">
-        <div class="controls" style="gap:0.55rem;">
-          <label for="month-select" style="font-weight:600;">Year:</label>
-          <select id="month-select"></select>
-          <span id="month-draw-count" class="meta"></span>
+      <!-- GLOBAL YEAR FILTER BUBBLE (part of sticky menu; shown on Results & Prize Pot) -->
+      <div class="card" id="global-year-bar" style="padding:0.65rem 0.9rem; margin:0.65rem 0 0;">
+        <div class="controls" style="justify-content:space-between;">
+          <div class="controls" style="gap:0.55rem;">
+            <label for="month-select" style="font-weight:600;">Year:</label>
+            <select id="month-select"></select>
+          </div>
+          <span id="month-total" class="prize"></span>
         </div>
-        <span id="month-total" class="prize"></span>
       </div>
     </div>
 
@@ -644,8 +642,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.24";
-    const PAGE_UPDATED_ISO = "2026-12-30T10:55:00Z";
+    const APP_VERSION = "v1.25";
+    const PAGE_UPDATED_ISO = "2026-12-30T11:05:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -710,6 +708,10 @@
       document.querySelectorAll(".tab-panel").forEach(panel => {
         panel.classList.toggle("active", panel.id === `tab-${target}`);
       });
+      const yearBar = document.getElementById("global-year-bar");
+      if (yearBar) {
+        yearBar.style.display = (target === "results" || target === "pot") ? "block" : "none";
+      }
     }
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -1524,7 +1526,7 @@
       const months = [...new Set(sourceDraws.map(d => (d.date || "").slice(0, 7)).filter(Boolean))];
       if (!months.length) {
         container.innerHTML = `<div class="card meta">No draws found for the year.</div>`;
-        document.getElementById("month-draw-count").textContent = "";
+        const dc = document.getElementById("month-draw-count"); if (dc) dc.textContent = "";
         document.getElementById("month-total").textContent = "";
         return;
       }
@@ -1587,10 +1589,9 @@
 
       container.innerHTML = cardsHtml;
 
-      document.getElementById("month-draw-count").textContent =
-        `${sourceDraws.length} draws · ${yearWins} winning hit${yearWins === 1 ? "" : "s"}`;
+      const dc = document.getElementById("month-draw-count"); if (dc) dc.textContent = "";
       document.getElementById("month-total").textContent =
-        yearJackpot ? "YTD: Jackpot!" : `YTD: £${yearCash.toLocaleString()}`;
+        yearJackpot ? "Year total: Jackpot!" : `Year total: £${yearCash.toLocaleString()}`;
     }
 
     function renderMonthDraws(ym) {
@@ -1598,8 +1599,7 @@
       renderFullYearSummary(container, ym);
       return;
       const monthDraws = draws.filter(d => (d.date || "").startsWith(ym));
-      document.getElementById("month-draw-count").textContent =
-        `${monthDraws.length} draw${monthDraws.length === 1 ? "" : "s"}`;
+      const dc = document.getElementById("month-draw-count"); if (dc) dc.textContent = "";
 
       let monthCash = 0;
       let monthJackpot = false;
