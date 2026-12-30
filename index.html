@@ -340,21 +340,45 @@
     .manage-player-row:first-child { border-top: none; padding-top: 0; }
 
     /* Horizontal bar charts on Prize Pot tab */
-    .bar-chart { display: flex; flex-direction: column; gap: 0.55rem; }
-    .bar-row { display: grid; grid-template-columns: minmax(90px, 130px) 1fr auto; gap: 0.65rem; align-items: center; font-size: 0.88rem; }
+    .bar-chart { display: flex; flex-direction: column; gap: 0.6rem; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr) auto;
+      gap: 0.55rem;
+      align-items: center;
+      font-size: 0.88rem;
+    }
     .bar-label { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bar-track { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; height: 0.8rem; overflow: hidden; display: flex; }
-    .bar-fill { height: 100%; background: var(--accent); min-width: 2px; transition: width 0.2s ease; }
-    .bar-fill:first-child { border-top-left-radius: 999px; border-bottom-left-radius: 999px; }
-    .bar-fill:last-child { border-top-right-radius: 999px; border-bottom-right-radius: 999px; }
+    .bar-track {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 0.85rem;
+      overflow: hidden;
+      display: flex;
+      width: 100%;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      flex: 0 0 auto;
+      transition: width 0.2s ease;
+    }
     .bar-fill.green { background: var(--hit); }
     .bar-fill.bonus { background: var(--bonus); }
-    .bar-fill.ld { background: rgba(56, 189, 248, 0.38); }
+    .bar-fill.ld { background: rgba(56, 189, 248, 0.42); }
     .bar-legend { display: flex; gap: 0.85rem; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); margin-top: 0.5rem; }
     .bar-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
     .bar-swatch { width: 0.7rem; height: 0.7rem; border-radius: 3px; display: inline-block; background: var(--accent); }
-    .bar-swatch.ld { background: rgba(56, 189, 248, 0.38); }
-    .bar-value { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.84rem; text-align: right; min-width: 3.5rem; }
+    .bar-swatch.ld { background: rgba(56, 189, 248, 0.42); }
+    .bar-value {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      font-size: 0.84rem;
+      text-align: right;
+      min-width: 6.4rem;
+    }
 
     #global-year-bar {
       background: rgba(180, 120, 20, 0.14);
@@ -681,8 +705,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.27";
-    const PAGE_UPDATED_ISO = "2026-12-30T11:36:00Z";
+    const APP_VERSION = "v1.28";
+    const PAGE_UPDATED_ISO = "2026-12-30T12:03:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -1784,14 +1808,16 @@
         el.innerHTML = activeRows.map(r => {
           let innerBars = "";
           if (Array.isArray(r.segments) && r.segments.length) {
+            const totalSeg = r.segments.reduce((s, x) => s + (x.val > 0 ? x.val : 0), 0);
+            const rowScale = totalSeg > 0 ? Math.min(1, totalSeg / maxVal) : 0;
             innerBars = r.segments
               .filter(seg => seg.val > 0)
               .map(seg => {
-                const segPct = (seg.val / maxVal) * 100;
-                return `<div class="bar-fill ${seg.fill || ''}" style="width:${segPct.toFixed(1)}%;"></div>`;
+                const segPct = ((seg.val / totalSeg) * rowScale) * 100;
+                return `<div class="bar-fill ${seg.fill || ''}" style="width:${segPct.toFixed(2)}%;"></div>`;
               }).join("");
           } else {
-            const pct = Math.max(2, (r[valueKey] / maxVal) * 100);
+            const pct = r[valueKey] > 0 ? Math.max(2, (r[valueKey] / maxVal) * 100) : 0;
             const fillCls = r.fill !== undefined ? r.fill : defaultFill;
             innerBars = `<div class="bar-fill ${fillCls}" style="width:${pct.toFixed(1)}%;"></div>`;
           }
