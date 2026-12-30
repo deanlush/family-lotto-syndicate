@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T15:55:58.990486+00:00",
+  "updatedAt": "2026-12-30T10:07:00+00:00",
   "draws": [
     {
       "drawNumber": 3236,
@@ -39,6 +39,41 @@
         "pendingBreakdown": false,
         "breakdownAttempts": 3,
         "scrapeSkipped": "runner_timeout"
+      }
+    },
+    {
+      "drawNumber": 3235,
+      "date": "2026-12-23",
+      "rounds": [
+        {
+          "round": 1,
+          "main": [
+            6,
+            11,
+            14,
+            17,
+            22,
+            39
+          ],
+          "bonus": 4
+        },
+        {
+          "round": 2,
+          "main": [
+            7,
+            11,
+            17,
+            40,
+            47,
+            58
+          ],
+          "bonus": 21
+        }
+      ],
+      "history": {
+        "isHistorical": true,
+        "source": "legacy_import",
+        "rolldownVerified": false
       }
     },
     {
