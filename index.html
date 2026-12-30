@@ -162,14 +162,16 @@
       white-space: nowrap;
     }
     .caret {
-      color: var(--muted); font-size: 0.85rem; transition: transform 0.15s ease;
+      color: var(--muted); font-size: 0.78rem; transition: transform 0.18s ease;
       display: inline-block;
       flex-shrink: 0;
+      transform: rotate(0deg);
     }
-    details.draw-card[open] > summary .caret,
-    details[open] > summary .caret,
-    details[open] .caret {
+    details[open] > summary > .caret,
+    details[open] > summary .draw-summary-right > .caret,
+    details[open] > summary .row-head .caret {
       transform: rotate(180deg);
+      color: var(--accent);
     }
     .history-dates.is-current {
       background: rgba(34, 197, 94, 0.16);
@@ -240,9 +242,14 @@
     table.settings-table th { color: var(--muted); font-weight: 500; width: 42%; }
 
     .draw-result-banner {
-      background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border);
+      background: rgba(14, 116, 144, 0.18); border: 1px solid rgba(56, 189, 248, 0.32);
       border-left: 3px solid var(--accent); border-radius: 8px;
       padding: 0.75rem 0.85rem;
+    }
+    .draw-result-banner .ball:not(.hit):not(.bonus) {
+      background: #1e3a5f;
+      color: #e0f2fe;
+      border: 1px solid rgba(56, 189, 248, 0.28);
     }
     .winner-card {
       background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(34, 197, 94, 0.35);
@@ -350,17 +357,20 @@
       </nav>
     </div>
 
-    <!-- RESULTS TAB (grouped by month; click any draw to expand matches & highlighted numbers) -->
-    <section id="tab-results" class="tab-panel active" role="tabpanel">
-      <div class="card">
-        <div class="controls">
-          <label for="month-select" style="font-weight:600;">View:</label>
+    <!-- GLOBAL YEAR FILTER BUBBLE (applies across Results & Prize Pot) -->
+    <div class="card" id="global-year-bar" style="padding:0.75rem 1rem; margin-bottom:1rem;">
+      <div class="controls" style="justify-content:space-between;">
+        <div class="controls" style="gap:0.55rem;">
+          <label for="month-select" style="font-weight:600;">Year:</label>
           <select id="month-select"></select>
           <span id="month-draw-count" class="meta"></span>
-          <span id="month-total" class="prize" style="margin-left:auto;"></span>
         </div>
+        <span id="month-total" class="prize"></span>
       </div>
+    </div>
 
+    <!-- RESULTS TAB (grouped by month; click any draw to expand matches & highlighted numbers) -->
+    <section id="tab-results" class="tab-panel active" role="tabpanel">
       <div id="month-draws-list"></div>
     </section>
 
@@ -387,7 +397,8 @@
       <div class="card">
         <div class="row-head" style="margin-bottom:0.75rem;">
           <h2 style="margin:0;">Prize Pot Summary</h2>
-          <select id="pot-period"></select>
+          <span id="pot-year-label" class="badge"></span>
+          <select id="pot-period" style="display:none;"></select>
         </div>
         <div class="stat-grid">
           <div class="stat-box">
@@ -633,8 +644,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.22";
-    const PAGE_UPDATED_ISO = "2026-12-29T22:59:00Z";
+    const APP_VERSION = "v1.24";
+    const PAGE_UPDATED_ISO = "2026-12-30T10:55:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -1366,7 +1377,13 @@
       const years = [...new Set(draws.map(d => (d.date || "").slice(0, 4)).filter(Boolean))]
         .sort((a, b) => b.localeCompare(a));
       select.innerHTML = years.map(y => `<option value="${y}">${escapeHtml(y)}</option>`).join("");
-      select.onchange = e => renderMonthDraws(e.target.value);
+      select.onchange = e => {
+        const y = e.target.value;
+        const potSel = document.getElementById("pot-period");
+        if (potSel) potSel.value = y;
+        renderMonthDraws(y);
+        if (draws.length) renderPrizePot();
+      };
 
       const currentYear = String(new Date().getFullYear());
       if (previousYear && years.includes(previousYear)) {
@@ -1409,7 +1426,7 @@
             const hitSet = new Set(e.res.matches);
             return `
               <div class="round-inline">
-                <span>Round ${e.round.round}</span>
+                ${rounds.length > 1 ? `<span>Round ${e.round.round}</span>` : `<span></span>`}
                 ${renderBalls(line.main, hitSet, null, false, e.res.bonusHit ? e.round.bonus : null)}
               </div>`;
           }).join("");
@@ -1434,9 +1451,10 @@
           pillText = `${matchedPlayersCount} match${matchedPlayersCount === 1 ? "" : "es"}`;
         }
 
+        const showRoundLabel = rounds.length > 1;
         const winningBallsHtml = rounds.map(r => `
           <div class="round-inline">
-            <strong>Round ${r.round}</strong>
+            ${showRoundLabel ? `<strong>Round ${r.round}</strong>` : `<span></span>`}
             ${renderBalls(r.main, new Set(), r.bonus)}
           </div>
         `).join("");
@@ -1572,7 +1590,7 @@
       document.getElementById("month-draw-count").textContent =
         `${sourceDraws.length} draws · ${yearWins} winning hit${yearWins === 1 ? "" : "s"}`;
       document.getElementById("month-total").textContent =
-        yearJackpot ? "Year total: Jackpot!" : `Year total: £${yearCash.toLocaleString()}`;
+        yearJackpot ? "YTD: Jackpot!" : `YTD: £${yearCash.toLocaleString()}`;
     }
 
     function renderMonthDraws(ym) {
@@ -1607,18 +1625,18 @@
     /* ---- Prize Pot Tab Rendering (Years only) ---- */
     function populatePotYearSelect() {
       const select = document.getElementById("pot-period");
+      const globalSel = document.getElementById("month-select");
       const years = [...new Set(draws.map(d => (d.date || "").slice(0, 4)).filter(Boolean))]
         .sort((a, b) => b.localeCompare(a));
-      const prev = select.value;
       select.innerHTML = years.map(y => `<option value="${y}">${escapeHtml(y)}</option>`).join("");
-      const currentYear = String(new Date().getFullYear());
-      if (prev && years.includes(prev)) {
-        select.value = prev;
-      } else if (years.includes(currentYear)) {
-        select.value = currentYear;
+      const chosen = (globalSel && globalSel.value) || select.value || String(new Date().getFullYear());
+      if (years.includes(chosen)) {
+        select.value = chosen;
       } else if (years.length) {
         select.value = years[0];
       }
+      const badge = document.getElementById("pot-year-label");
+      if (badge) badge.textContent = select.value || "";
       return select.value;
     }
 
