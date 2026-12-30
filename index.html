@@ -50,9 +50,20 @@
       font-weight: 600; cursor: pointer; white-space: nowrap;
       transition: background 0.15s ease, color 0.15s ease;
     }
-    .tab-btn:hover:not(.active) {
+    .tab-btn {
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+    .tab-btn:focus-visible:not(.active) {
       background: rgba(251, 191, 36, 0.14);
       color: #fef3c7;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45);
+    }
+    @media (hover: hover) {
+      .tab-btn:hover:not(.active) {
+        background: rgba(251, 191, 36, 0.14);
+        color: #fef3c7;
+      }
     }
     .tab-btn.active {
       background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
@@ -345,6 +356,25 @@
     .bar-swatch.ld { background: rgba(56, 189, 248, 0.38); }
     .bar-value { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.84rem; text-align: right; min-width: 3.5rem; }
 
+    #global-year-bar {
+      background: rgba(180, 120, 20, 0.14);
+      border-color: rgba(245, 158, 11, 0.36);
+    }
+    #global-year-bar label[for="month-select"] {
+      color: #fde68a;
+    }
+    #month-select {
+      background: rgba(28, 19, 5, 0.72);
+      color: #fef3c7;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      font-weight: 600;
+      padding: 0.4rem 0.7rem;
+    }
+    #month-select:focus {
+      outline: none;
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.28);
+    }
     .version-footer {
       text-align: center; color: var(--muted); font-size: 0.78rem;
       margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border);
@@ -651,8 +681,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.26";
-    const PAGE_UPDATED_ISO = "2026-12-30T11:29:00Z";
+    const APP_VERSION = "v1.27";
+    const PAGE_UPDATED_ISO = "2026-12-30T11:36:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -713,6 +743,7 @@
         const isActive = b.dataset.tab === target;
         b.classList.toggle("active", isActive);
         b.setAttribute("aria-selected", String(isActive));
+        if (document.activeElement === b) b.blur();
       });
       document.querySelectorAll(".tab-panel").forEach(panel => {
         panel.classList.toggle("active", panel.id === `tab-${target}`);
