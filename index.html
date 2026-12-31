@@ -333,7 +333,7 @@
     .bar-chart { display: flex; flex-direction: column; gap: 0.6rem; }
     .bar-row {
       display: grid;
-      grid-template-columns: 74px minmax(0, 1fr) auto;
+      grid-template-columns: 74px minmax(0, 1fr) 6.9rem;
       gap: 0.55rem;
       align-items: center;
       font-size: 0.88rem;
@@ -368,6 +368,8 @@
       font-size: 0.84rem;
       text-align: right;
       min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .header-actions {
@@ -405,27 +407,31 @@
       grid-template-columns: repeat(2, 1fr);
     }
     .nav-year-row {
-      display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem;
+      display: flex; align-items: stretch; gap: 0.5rem; margin-top: 0.5rem;
     }
     .nav-year-row .tabs.tabs-two {
       flex: 1 1 auto; min-width: 0; margin: 0;
+      display: grid; align-items: center;
     }
     .year-bubble {
       display: inline-flex; align-items: center; gap: 0.45rem;
       background: rgba(180, 120, 20, 0.14);
       border: 1px solid rgba(245, 158, 11, 0.36);
       border-radius: 12px;
-      padding: 0.28rem 0.55rem 0.28rem 0.35rem;
+      padding: 0.3rem 0.6rem 0.3rem 0.35rem;
       flex: 0 0 auto;
     }
     .year-bubble #month-select {
-      padding: 0.32rem 0.5rem;
+      padding: 0.35rem 0.5rem;
       font-size: 0.88rem;
       border-radius: 8px;
     }
     .year-total-inline {
       font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      text-align: right;
+      min-width: 9.2ch;
     }
     .year-inline-row {
       display: flex; justify-content: space-between; align-items: center;
@@ -439,9 +445,9 @@
       header { margin-bottom: 0.45rem; }
       h1 { font-size: 1.2rem; }
       .tab-btn { padding: 0.45rem 0.35rem; font-size: 0.86rem; }
-      .year-bubble { padding: 0.25rem 0.45rem 0.25rem 0.3rem; gap: 0.35rem; }
-      .year-bubble #month-select { padding: 0.28rem 0.4rem; font-size: 0.84rem; }
-      .year-total-inline { font-size: 0.8rem; }
+      .year-bubble { padding: 0.28rem 0.5rem 0.28rem 0.3rem; gap: 0.35rem; }
+      .year-bubble #month-select { padding: 0.3rem 0.42rem; font-size: 0.84rem; }
+      .year-total-inline { font-size: 0.82rem; min-width: 9.2ch; }
     }
     #global-year-bar {
       background: rgba(180, 120, 20, 0.14);
@@ -475,6 +481,11 @@
       <header>
         <h1 id="syndicate-title">Family Lotto Syndicate</h1>
         <div class="header-actions" role="toolbar" aria-label="Secondary menus">
+          <button class="icon-btn" id="header-back-btn" type="button" aria-label="Back to Results" title="Back" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
           <button class="icon-btn" type="button" data-tab="players" aria-label="Players" title="Players">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
@@ -779,8 +790,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.30";
-    const PAGE_UPDATED_ISO = "2026-12-31T10:53:00Z";
+    const APP_VERSION = "v1.31";
+    const PAGE_UPDATED_ISO = "2026-12-31T11:08:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -836,14 +847,19 @@
     document.getElementById("settings-page-updated").textContent = `${formatDateTime(PAGE_UPDATED_ISO)} (${APP_VERSION})`;
 
     /* ---- Tab Navigation ---- */
+    let lastMainTab = "results";
+
     function switchTab(target) {
+      if (target === "results" || target === "pot") {
+        lastMainTab = target;
+      }
       document.querySelectorAll(".tab-btn").forEach(b => {
         const isActive = b.dataset.tab === target;
         b.classList.toggle("active", isActive);
         b.setAttribute("aria-selected", String(isActive));
         if (document.activeElement === b) b.blur();
       });
-      document.querySelectorAll(".icon-btn").forEach(b => {
+      document.querySelectorAll(".icon-btn[data-tab]").forEach(b => {
         const isActive = b.dataset.tab === target;
         b.classList.toggle("active", isActive);
         b.setAttribute("aria-pressed", String(isActive));
@@ -853,15 +869,26 @@
         panel.classList.toggle("active", panel.id === `tab-${target}`);
       });
       const isResultsOrPot = (target === "results" || target === "pot");
-      const yearBar = document.getElementById("global-year-bar");
-      if (yearBar) {
-        yearBar.style.display = isResultsOrPot ? "inline-flex" : "none";
+      const navYearRow = document.querySelector(".nav-year-row");
+      if (navYearRow) {
+        navYearRow.style.display = isResultsOrPot ? "flex" : "none";
+      }
+      const backBtn = document.getElementById("header-back-btn");
+      if (backBtn) {
+        const showBack = (target === "players" || target === "settings");
+        backBtn.style.display = showBack ? "inline-flex" : "none";
+        backBtn.title = lastMainTab === "pot" ? "Back to Prize Pot" : "Back to Results";
+        backBtn.setAttribute("aria-label", backBtn.title);
       }
     }
 
-    document.querySelectorAll(".tab-btn, .icon-btn").forEach(btn => {
+    document.querySelectorAll(".tab-btn, .icon-btn[data-tab]").forEach(btn => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
+    const headerBackBtn = document.getElementById("header-back-btn");
+    if (headerBackBtn) {
+      headerBackBtn.addEventListener("click", () => switchTab(lastMainTab));
+    }
     document.getElementById("open-prizes-btn").addEventListener("click", () => switchTab("prizes"));
     document.getElementById("back-to-settings-btn").addEventListener("click", () => switchTab("settings"));
 
@@ -1736,7 +1763,7 @@
 
       const dc = document.getElementById("month-draw-count"); if (dc) dc.textContent = "";
       document.getElementById("month-total").textContent =
-        yearJackpot ? "Year total: Jackpot!" : `Year total: £${yearCash.toLocaleString()}`;
+        yearJackpot ? "Total: Jackpot!" : `Total: £${yearCash.toLocaleString()}`;
     }
 
     function renderMonthDraws(ym) {
