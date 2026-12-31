@@ -720,6 +720,15 @@
               <th>Admin status</th>
               <td><span id="admin-status-badge" class="badge">Locked (view only)</span></td>
             </tr>
+            <tr>
+              <th>Include Lucky Dip value in pot</th>
+              <td>
+                <label class="controls" style="gap:0.45rem; cursor:pointer;">
+                  <input id="include-lucky-dips-toggle" type="checkbox" checked style="width:auto; height:auto; margin:0;" />
+                  <span class="meta">Add logged Lucky Dip £ to pot &amp; split</span>
+                </label>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -759,6 +768,35 @@
             <span id="admin-sync-status" class="meta"></span>
           </div>
         </div>
+      </div>
+
+      <!-- Lucky Dips Value Editor (Admin only) -->
+      <div class="card" id="lucky-dips-admin-card" style="display:none;">
+        <h2>Lucky Dips Value (Admin)</h2>
+        <p class="meta" style="margin-top:0;">
+          Log the total £ won from Lucky Dips per year. Saves directly to <code>lucky-dips.json</code>.
+        </p>
+        <form id="lucky-dip-form">
+          <div class="form-grid" style="grid-template-columns: 120px 1fr;">
+            <label class="field">
+              Year
+              <input id="ld-year" type="number" min="2000" max="2099" step="1" value="2026" required />
+            </label>
+            <label class="field">
+              Total Value (£)
+              <input id="ld-amount" type="number" min="0" step="0.01" placeholder="e.g. 56" required />
+            </label>
+          </div>
+          <label class="field" style="margin-top:0.75rem;">
+            Note (optional)
+            <input id="ld-note" type="text" placeholder="e.g. Cashed in at newsagent before June rules" />
+          </label>
+          <div class="controls" style="margin-top:0.75rem;">
+            <button id="ld-save-btn" type="submit">Save Lucky Dip Value</button>
+            <span id="ld-feedback" class="meta"></span>
+          </div>
+        </form>
+        <div id="ld-years-list" style="margin-top:0.85rem;"></div>
       </div>
 
     </section>
@@ -821,8 +859,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.36";
-    const PAGE_UPDATED_ISO = "2026-12-31T11:56:00Z";
+    const APP_VERSION = "v1.37";
+    const PAGE_UPDATED_ISO = "2026-12-31T12:20:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -836,6 +874,11 @@
 
     const ADMIN_KEY_STORAGE = "lotto_syndicate_admin_cfg_v1";
     const GH_FILE_PATH = "syndicate.json";
+    const LD_FILE_PATH = "lucky-dips.json";
+    const LD_INCLUDE_STORAGE = "lotto_syndicate_include_ld_v1";
+
+    let luckyDipsData = { updatedAt: "", years: {} };
+    let includeLuckyDipsInPot = true;
 
     let syndicate = null;
     let repoPlayers = [];
@@ -1002,6 +1045,8 @@
         unlockedView.style.display = "block";
         formCard.style.display = "block";
         document.getElementById("manage-players-card").style.display = "block";
+        document.getElementById("lucky-dips-admin-card").style.display = "block";
+        renderLuckyDipsAdmin();
         document.getElementById("gh-connected-label").textContent = `${adminConfig.repo} (${adminConfig.branch})`;
         statusBadge.textContent = "Admin unlocked";
         statusBadge.style.background = "rgba(34, 197, 94, 0.2)";
@@ -1015,6 +1060,8 @@
         const manageCard = document.getElementById("manage-players-card");
         manageCard.style.display = "none";
         manageCard.open = false;
+        const ldCard = document.getElementById("lucky-dips-admin-card");
+        if (ldCard) ldCard.style.display = "none";
         statusBadge.textContent = "Locked (view only)";
         statusBadge.style.background = "#0c4a6e";
         statusBadge.style.color = "#bae6fd";
@@ -1424,6 +1471,143 @@
       }
     });
 
+    function normalizeLuckyDips(raw) {
+      const out = { updatedAt: "", years: {} };
+      if (!raw || typeof raw !== "object") return out;
+      out.updatedAt = raw.updatedAt || "";
+      const src = (raw.years && typeof raw.years === "object") ? raw.years : raw;
+      Object.keys(src).forEach(k => {
+        if (k === "updatedAt" || k === "years") return;
+        const val = src[k];
+        if (typeof val === "number" && Number.isFinite(val)) {
+          out.years[String(k)] = { amount: Math.max(0, val), note: "" };
+        } else if (val && typeof val === "object") {
+          const amt = Number(val.amount);
+          out.years[String(k)] = {
+            amount: Number.isFinite(amt) ? Math.max(0, amt) : 0,
+            note: String(val.note || "")
+          };
+        }
+      });
+      return out;
+    }
+
+    function getLuckyDipForYear(year) {
+      const entry = luckyDipsData && luckyDipsData.years ? luckyDipsData.years[String(year)] : null;
+      if (!entry) return { amount: 0, note: "" };
+      return { amount: Number(entry.amount) || 0, note: String(entry.note || "") };
+    }
+
+    async function commitLuckyDipsToGithub(commitMsg) {
+      if (!isAdmin || !adminConfig) {
+        throw new Error("Admin mode is locked.");
+      }
+      const metaUrl = `https://api.github.com/repos/${adminConfig.repo}/contents/${LD_FILE_PATH}?ref=${encodeURIComponent(adminConfig.branch)}`;
+      let sha = null;
+      const metaRes = await fetch(metaUrl, {
+        headers: {
+          "Authorization": `Bearer ${adminConfig.token}`,
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        },
+        cache: "no-store"
+      });
+      if (metaRes.ok) {
+        const metaJson = await metaRes.json();
+        sha = metaJson.sha;
+      } else if (metaRes.status !== 404) {
+        throw new Error(`GitHub API error (${metaRes.status}) reading ${LD_FILE_PATH}.`);
+      }
+
+      const payload = {
+        updatedAt: new Date().toISOString(),
+        years: luckyDipsData.years || {}
+      };
+      const contentStr = JSON.stringify(payload, null, 2) + "\n";
+      const putUrl = `https://api.github.com/repos/${adminConfig.repo}/contents/${LD_FILE_PATH}`;
+      const body = {
+        message: commitMsg,
+        content: utf8ToBase64(contentStr),
+        branch: adminConfig.branch
+      };
+      if (sha) body.sha = sha;
+
+      const putRes = await fetch(putUrl, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${adminConfig.token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        },
+        body: JSON.stringify(body)
+      });
+      if (!putRes.ok) {
+        const errBody = await putRes.json().catch(() => ({}));
+        throw new Error(errBody.message || `Failed to save ${LD_FILE_PATH} (${putRes.status}).`);
+      }
+      luckyDipsData = payload;
+    }
+
+    function renderLuckyDipsAdmin() {
+      const listEl = document.getElementById("ld-years-list");
+      if (!listEl) return;
+      const years = Object.keys(luckyDipsData.years || {}).sort((a, b) => b.localeCompare(a));
+      if (!years.length) {
+        listEl.innerHTML = `<div class="meta">No yearly Lucky Dip values logged yet.</div>`;
+        return;
+      }
+      listEl.innerHTML = years.map(y => {
+        const entry = getLuckyDipForYear(y);
+        return `
+          <div class="manage-player-row">
+            <div>
+              <strong>${escapeHtml(y)}</strong>
+              <span class="prize" style="margin-left:0.35rem;">£${entry.amount.toLocaleString(undefined, { minimumFractionDigits: entry.amount % 1 ? 2 : 0, maximumFractionDigits: 2 })}</span>
+              ${entry.note ? `<div class="meta">${escapeHtml(entry.note)}</div>` : ""}
+            </div>
+            <div class="row-actions">
+              <button class="btn-secondary btn-sm" type="button" data-ld-edit="${escapeHtml(y)}">Edit</button>
+              <button class="btn-danger btn-sm" type="button" data-ld-del="${escapeHtml(y)}">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll("button[data-ld-edit]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const y = btn.dataset.ldEdit;
+          const entry = getLuckyDipForYear(y);
+          document.getElementById("ld-year").value = y;
+          document.getElementById("ld-amount").value = entry.amount;
+          document.getElementById("ld-note").value = entry.note;
+        });
+      });
+
+      listEl.querySelectorAll("button[data-ld-del]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const y = btn.dataset.ldDel;
+          if (!confirm(`Remove Lucky Dip value for ${y}?`)) return;
+          const prev = JSON.parse(JSON.stringify(luckyDipsData));
+          delete luckyDipsData.years[y];
+          const fb = document.getElementById("ld-feedback");
+          fb.className = "meta";
+          fb.textContent = "Saving…";
+          try {
+            await commitLuckyDipsToGithub(`Remove Lucky Dip value for ${y}`);
+            renderLuckyDipsAdmin();
+            refreshViews();
+            fb.className = "success";
+            fb.textContent = "Saved!";
+          } catch (err) {
+            luckyDipsData = prev;
+            fb.className = "error";
+            fb.textContent = err.message;
+          }
+        });
+      });
+    }
+
     function buildExportObject() {
       const base = syndicate ? { ...syndicate } : { syndicateName: "Family Lotto Syndicate", costPerLine: 2, lines: [] };
       base.members = players.filter(p => p.active).map(p => p.name);
@@ -1795,8 +1979,10 @@
       container.innerHTML = cardsHtml;
 
       const dc = document.getElementById("month-draw-count"); if (dc) dc.textContent = "";
+      const ldForYear = includeLuckyDipsInPot ? getLuckyDipForYear(targetYear).amount : 0;
+      const yearDisplayTotal = yearCash + ldForYear;
       document.getElementById("month-total").textContent =
-        yearJackpot ? "Total: Jackpot!" : `Total: £${yearCash.toLocaleString()}`;
+        yearJackpot ? "Total: Jackpot!" : `Total: £${yearDisplayTotal.toLocaleString()}`;
     }
 
     function renderMonthDraws(ym) {
@@ -1895,6 +2081,10 @@
         }
       });
 
+      const ldEntry = getLuckyDipForYear(selectedYear);
+      const ldAmount = ldEntry.amount || 0;
+      const effectivePot = includeLuckyDipsInPot ? (totalPot + ldAmount) : totalPot;
+
       const activePlayersCount = players.filter(p => p.active !== false).length || 1;
       const canSplitCouples = activePlayersCount >= 2 && activePlayersCount % 2 === 0;
       if (splitMode === "couple" && !canSplitCouples) {
@@ -1902,11 +2092,11 @@
       }
       const isCoupleMode = splitMode === "couple" && canSplitCouples;
       const divisor = isCoupleMode ? (activePlayersCount / 2) : activePlayersCount;
-      const equalSplit = totalPot / divisor;
+      const equalSplit = effectivePot / divisor;
 
       document.getElementById("pot-total").textContent = jackpotCount > 0
-        ? `£${totalPot.toLocaleString()} + JP`
-        : `£${totalPot.toLocaleString()}`;
+        ? `£${effectivePot.toLocaleString()} + JP`
+        : `£${effectivePot.toLocaleString()}`;
       document.getElementById("pot-winning-draws").textContent = winningDraws.length;
       document.getElementById("pot-total-wins").textContent = totalWinningHits;
       document.getElementById("pot-per-share").textContent = `£${equalSplit.toFixed(2)}`;
@@ -1931,6 +2121,14 @@
       ];
       if (luckyDips) {
         potLines.push(`Includes ${luckyDips} pre-June 2026 Lucky Dip${luckyDips === 1 ? "" : "s"}.`);
+      }
+      if (ldAmount > 0) {
+        const noteSuffix = ldEntry.note ? ` (${ldEntry.note})` : "";
+        potLines.push(
+          includeLuckyDipsInPot
+            ? `Includes £${ldAmount.toLocaleString()} logged Lucky Dip value${noteSuffix}.`
+            : `Logged Lucky Dip value: £${ldAmount.toLocaleString()}${noteSuffix} (excluded in Settings).`
+        );
       }
       document.getElementById("pot-notes").innerHTML = potLines.map(l => `<div>${escapeHtml(l)}</div>`).join("");
 
@@ -2063,13 +2261,20 @@
           await Promise.all(keys.map(k => caches.delete(k)));
         }
 
-        const [synRes, resRes] = await Promise.all([
+        const [synRes, resRes, ldRes] = await Promise.all([
           fetch(`./syndicate.json${ts}`, fetchOpts),
-          fetch(`./results.json${ts}`, fetchOpts)
+          fetch(`./results.json${ts}`, fetchOpts),
+          fetch(`./${LD_FILE_PATH}${ts}`, fetchOpts).catch(() => null)
         ]);
         if (!synRes.ok || !resRes.ok) {
           throw new Error("Failed to fetch JSON files.");
         }
+        if (ldRes && ldRes.ok) {
+          luckyDipsData = normalizeLuckyDips(await ldRes.json());
+        } else {
+          luckyDipsData = { updatedAt: "", years: {} };
+        }
+        renderLuckyDipsAdmin();
         syndicate = await synRes.json();
         invalidateDrawCache();
         repoPlayers = normalizePlayers(syndicate);
@@ -2113,6 +2318,66 @@
     }
 
     document.getElementById("refresh-btn").addEventListener("click", () => loadData(true));
+
+    // Restore & wire Lucky Dip pot inclusion toggle
+    (function initLuckyDipToggle() {
+      const toggle = document.getElementById("include-lucky-dips-toggle");
+      if (!toggle) return;
+      const saved = localStorage.getItem(LD_INCLUDE_STORAGE);
+      if (saved === "0" || saved === "false") {
+        includeLuckyDipsInPot = false;
+      }
+      toggle.checked = includeLuckyDipsInPot;
+      toggle.addEventListener("change", () => {
+        includeLuckyDipsInPot = toggle.checked;
+        localStorage.setItem(LD_INCLUDE_STORAGE, includeLuckyDipsInPot ? "1" : "0");
+        refreshViews();
+      });
+    })();
+
+    // Lucky Dip admin form submit
+    document.getElementById("lucky-dip-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fb = document.getElementById("ld-feedback");
+      if (!isAdmin) {
+        fb.className = "error";
+        fb.textContent = "Unlock Admin Mode first.";
+        return;
+      }
+      const year = String(document.getElementById("ld-year").value || "").trim();
+      const amount = Number(document.getElementById("ld-amount").value);
+      const note = String(document.getElementById("ld-note").value || "").trim();
+      if (!/^\d{4}$/.test(year)) {
+        fb.className = "error";
+        fb.textContent = "Enter a valid 4-digit year.";
+        return;
+      }
+      if (!Number.isFinite(amount) || amount < 0) {
+        fb.className = "error";
+        fb.textContent = "Enter a valid £ amount.";
+        return;
+      }
+      const prev = JSON.parse(JSON.stringify(luckyDipsData));
+      luckyDipsData.years = luckyDipsData.years || {};
+      luckyDipsData.years[year] = { amount, note };
+      const btn = document.getElementById("ld-save-btn");
+      btn.disabled = true;
+      fb.className = "meta";
+      fb.textContent = "Saving to GitHub…";
+      try {
+        await commitLuckyDipsToGithub(`Update Lucky Dip value for ${year}`);
+        renderLuckyDipsAdmin();
+        refreshViews();
+        fb.className = "success";
+        fb.textContent = "Saved to GitHub!";
+      } catch (err) {
+        luckyDipsData = prev;
+        fb.className = "error";
+        fb.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
 
     if ("serviceWorker" in navigator) {
