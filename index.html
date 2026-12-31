@@ -864,8 +864,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.38";
-    const PAGE_UPDATED_ISO = "2026-12-31T17:53:00Z";
+    const APP_VERSION = "v1.39";
+    const PAGE_UPDATED_ISO = "2026-12-31T18:10:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -1838,7 +1838,7 @@
         }).filter(Boolean).join("");
 
         let pillClass = "none";
-        let pillText = "0 matched";
+        let pillText = "0";
         if (drawJackpot) {
           pillClass = "jackpot";
           pillText = `Jackpot! · ${matchedPlayersCount}`;
@@ -2175,7 +2175,11 @@
       const pList = Array.from(playerStats.values());
       const byWins = pList
         .slice()
-        .sort((a, b) => b.wins - a.wins || b.cash - a.cash || a.name.localeCompare(b.name))
+        .sort((a, b) => {
+          const aCashWins = Math.max(0, a.wins - a.luckyDips);
+          const bCashWins = Math.max(0, b.wins - b.luckyDips);
+          return bCashWins - aCashWins || b.luckyDips - a.luckyDips || a.name.localeCompare(b.name, "en-GB", { sensitivity: "base" });
+        })
         .map(p => {
           const cashWins = Math.max(0, p.wins - p.luckyDips);
           return {
