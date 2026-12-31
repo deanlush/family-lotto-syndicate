@@ -1,4 +1,4 @@
-const CACHE_NAME = "lotto-syndicate-v1.37";
+const CACHE_NAME = "lotto-syndicate-v1.38";
 const ASSETS = [
   "./",
   "./index.html",

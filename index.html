@@ -137,7 +137,7 @@
       background: #0c4a6e; color: #bae6fd; font-weight: 600; display: inline-block;
     }
     .match-pill {
-      font-size: 0.78rem; padding: 0.22rem 0.6rem; border-radius: 999px;
+      font-size: 0.9rem; padding: 0.24rem 0.68rem; border-radius: 999px;
       font-weight: 700; display: inline-flex; align-items: center; gap: 0.3rem;
     }
     .match-pill.none { background: #1e293b; color: var(--muted); border: 1px solid var(--border); }
@@ -771,33 +771,38 @@
       </div>
 
       <!-- Lucky Dips Value Editor (Admin only) -->
-      <div class="card" id="lucky-dips-admin-card" style="display:none;">
-        <h2>Lucky Dips Value (Admin)</h2>
-        <p class="meta" style="margin-top:0;">
-          Log the total £ won from Lucky Dips per year. Saves directly to <code>lucky-dips.json</code>.
-        </p>
-        <form id="lucky-dip-form">
-          <div class="form-grid" style="grid-template-columns: 120px 1fr;">
-            <label class="field">
-              Year
-              <input id="ld-year" type="number" min="2000" max="2099" step="1" value="2026" required />
+      <details class="settings-accordion" id="lucky-dips-admin-card" style="display:none;">
+        <summary>
+          <span>Lucky Dips Value (Admin)</span>
+          <span class="caret">▼</span>
+        </summary>
+        <div class="accordion-body">
+          <p class="meta" style="margin-top:0;">
+            Log the total £ won from Lucky Dips per year. Saves directly to <code>lucky-dips.json</code>.
+          </p>
+          <form id="lucky-dip-form">
+            <div class="form-grid" style="grid-template-columns: 120px 1fr;">
+              <label class="field">
+                Year
+                <input id="ld-year" type="number" min="2000" max="2099" step="1" value="2026" required />
+              </label>
+              <label class="field">
+                Total Value (£)
+                <input id="ld-amount" type="number" min="0" step="0.01" placeholder="e.g. 56" required />
+              </label>
+            </div>
+            <label class="field" style="margin-top:0.75rem;">
+              Note (optional)
+              <input id="ld-note" type="text" placeholder="e.g. Cashed in at newsagent before June rules" />
             </label>
-            <label class="field">
-              Total Value (£)
-              <input id="ld-amount" type="number" min="0" step="0.01" placeholder="e.g. 56" required />
-            </label>
-          </div>
-          <label class="field" style="margin-top:0.75rem;">
-            Note (optional)
-            <input id="ld-note" type="text" placeholder="e.g. Cashed in at newsagent before June rules" />
-          </label>
-          <div class="controls" style="margin-top:0.75rem;">
-            <button id="ld-save-btn" type="submit">Save Lucky Dip Value</button>
-            <span id="ld-feedback" class="meta"></span>
-          </div>
-        </form>
-        <div id="ld-years-list" style="margin-top:0.85rem;"></div>
-      </div>
+            <div class="controls" style="margin-top:0.75rem;">
+              <button id="ld-save-btn" type="submit">Save Lucky Dip Value</button>
+              <span id="ld-feedback" class="meta"></span>
+            </div>
+          </form>
+          <div id="ld-years-list" style="margin-top:0.85rem;"></div>
+        </div>
+      </details>
 
     </section>
 
@@ -859,8 +864,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.37";
-    const PAGE_UPDATED_ISO = "2026-12-31T12:20:00Z";
+    const APP_VERSION = "v1.38";
+    const PAGE_UPDATED_ISO = "2026-12-31T17:53:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -1061,7 +1066,7 @@
         manageCard.style.display = "none";
         manageCard.open = false;
         const ldCard = document.getElementById("lucky-dips-admin-card");
-        if (ldCard) ldCard.style.display = "none";
+        if (ldCard) { ldCard.style.display = "none"; ldCard.open = false; }
         statusBadge.textContent = "Locked (view only)";
         statusBadge.style.background = "#0c4a6e";
         statusBadge.style.color = "#bae6fd";
@@ -1836,10 +1841,10 @@
         let pillText = "0 matched";
         if (drawJackpot) {
           pillClass = "jackpot";
-          pillText = `Jackpot! · ${matchedPlayersCount} match${matchedPlayersCount === 1 ? "" : "es"}`;
+          pillText = `Jackpot! · ${matchedPlayersCount}`;
         } else if (matchedPlayersCount > 0) {
           pillClass = "hit";
-          pillText = `${matchedPlayersCount} match${matchedPlayersCount === 1 ? "" : "es"}`;
+          pillText = `${matchedPlayersCount}`;
         }
 
         const showRoundLabel = rounds.length > 1;
@@ -1860,7 +1865,7 @@
               <div class="controls" style="gap:0.6rem;">
                 <strong>${formatDrawDate(draw.date)}</strong>
                 ${drawPrizeInline}
-                ${draw && draw.rolldown && draw.rolldown.isRolldown ? '<span class="badge badge-rd" title="Rolldown">RD</span>' : ''}
+                ${draw && draw.rolldown && draw.rolldown.isRolldown ? '<span class="badge badge-rd">Rolldown</span>' : ''}
               </div>
               <div class="draw-summary-right">
                 <span class="match-pill ${pillClass}">${pillText}</span>
@@ -2195,16 +2200,7 @@
           return `${r.cashWins} win${r.cashWins === 1 ? "" : "s"}`;
         }
       );
-      if (byWins.some(r => r.luckyDips > 0)) {
-        const winsEl = document.getElementById("pot-chart-wins");
-        if (winsEl) {
-          winsEl.innerHTML += `
-            <div class="bar-legend">
-              <span class="bar-legend-item"><span class="bar-swatch"></span>Cash wins</span>
-              <span class="bar-legend-item"><span class="bar-swatch ld"></span>Lucky Dips</span>
-            </div>`;
-        }
-      }
+
 
       const byValue = pList
         .slice()
