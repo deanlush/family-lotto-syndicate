@@ -253,8 +253,10 @@
       font-size: 0.72rem;
       letter-spacing: 0.02em;
     }
-    .stat-box.split-toggleable:hover:not(.split-disabled) {
-      border-color: rgba(56, 189, 248, 0.55);
+    @media (hover: hover) {
+      .stat-box.split-toggleable:hover:not(.split-disabled) {
+        border-color: rgba(56, 189, 248, 0.55);
+      }
     }
     .stat-box.split-toggleable.split-disabled {
       cursor: default;
@@ -819,8 +821,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.35";
-    const PAGE_UPDATED_ISO = "2026-12-31T11:50:00Z";
+    const APP_VERSION = "v1.36";
+    const PAGE_UPDATED_ISO = "2026-12-31T11:56:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
