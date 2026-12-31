@@ -238,8 +238,15 @@
       cursor: pointer;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
+      outline: none;
       transition: border-color 0.15s ease;
       padding: 0.85rem 0.6rem;
+    }
+    .stat-box.split-toggleable:focus,
+    .stat-box.split-toggleable:focus-visible,
+    .stat-box.split-toggleable:active {
+      outline: none;
+      border-color: var(--border);
     }
     #pot-split-label {
       white-space: nowrap;
@@ -812,8 +819,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.34";
-    const PAGE_UPDATED_ISO = "2026-12-31T11:35:00Z";
+    const APP_VERSION = "v1.35";
+    const PAGE_UPDATED_ISO = "2026-12-31T11:50:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -2022,11 +2029,12 @@
 
     let splitMode = "player";
     document.getElementById("pot-period").addEventListener("change", renderPrizePot);
-    document.getElementById("pot-split-box").addEventListener("click", () => {
+    document.getElementById("pot-split-box").addEventListener("click", (e) => {
       const activePlayersCount = players.filter(p => p.active !== false).length || 1;
       if (activePlayersCount < 2 || activePlayersCount % 2 !== 0) return;
       splitMode = splitMode === "player" ? "couple" : "player";
       renderPrizePot();
+      if (e.currentTarget && typeof e.currentTarget.blur === "function") e.currentTarget.blur();
     });
 
     /* ---- Data Loading ---- */
