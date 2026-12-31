@@ -239,6 +239,12 @@
       user-select: none;
       -webkit-tap-highlight-color: transparent;
       transition: border-color 0.15s ease;
+      padding: 0.85rem 0.6rem;
+    }
+    #pot-split-label {
+      white-space: nowrap;
+      font-size: 0.72rem;
+      letter-spacing: 0.02em;
     }
     .stat-box.split-toggleable:hover:not(.split-disabled) {
       border-color: rgba(56, 189, 248, 0.55);
@@ -551,13 +557,15 @@
       </div>
 
       <!-- Manage Players (Admin only: Edit / Delete) -->
-      <div class="card" id="manage-players-card" style="display:none;">
-        <div class="row-head" style="margin-bottom:0.5rem;">
-          <h2 style="margin:0;">Manage Players</h2>
-          <span class="meta">Edit or remove syndicate members</span>
+      <details class="settings-accordion" id="manage-players-card" style="display:none;">
+        <summary>
+          <span>Manage Players</span>
+          <span class="caret">▼</span>
+        </summary>
+        <div class="accordion-body">
+          <div id="settings-players-list"></div>
         </div>
-        <div id="settings-players-list"></div>
-      </div>
+      </details>
 
       <!-- Collapsible Add / Edit Player Dropdown (Admin only) -->
       <details class="settings-accordion" id="player-form-card" style="display:none;">
@@ -804,8 +812,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.32";
-    const PAGE_UPDATED_ISO = "2026-12-31T11:21:00Z";
+    const APP_VERSION = "v1.33";
+    const PAGE_UPDATED_ISO = "2026-12-31T11:29:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -995,7 +1003,9 @@
         unlockedView.style.display = "none";
         formCard.style.display = "none";
         formCard.open = false;
-        document.getElementById("manage-players-card").style.display = "none";
+        const manageCard = document.getElementById("manage-players-card");
+        manageCard.style.display = "none";
+        manageCard.open = false;
         statusBadge.textContent = "Locked (view only)";
         statusBadge.style.background = "#0c4a6e";
         statusBadge.style.color = "#bae6fd";
@@ -1304,7 +1314,7 @@
       document.getElementById("player-cancel-btn").style.display = "inline-block";
       const formCard = document.getElementById("player-form-card");
       formCard.open = true;
-      switchTab("settings");
+      switchTab("players");
       formCard.scrollIntoView({ behavior: "smooth", block: "center" });
       setTimeout(() => document.getElementById("player-name").focus(), 200);
     }
