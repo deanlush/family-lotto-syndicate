@@ -234,6 +234,19 @@
       background: var(--bg); border: 1px solid var(--border);
       border-radius: 10px; padding: 0.85rem;
     }
+    .stat-box.split-toggleable {
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.15s ease;
+    }
+    .stat-box.split-toggleable:hover:not(.split-disabled) {
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+    .stat-box.split-toggleable.split-disabled {
+      cursor: default;
+      opacity: 0.85;
+    }
     .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
     .stat-value { font-size: 1.35rem; font-weight: 700; margin-top: 0.25rem; color: var(--text); }
     .stat-value.green { color: var(--hit); }
@@ -536,6 +549,62 @@
         </div>
         <div id="expired-players-list"></div>
       </div>
+
+      <!-- Manage Players (Admin only: Edit / Delete) -->
+      <div class="card" id="manage-players-card" style="display:none;">
+        <div class="row-head" style="margin-bottom:0.5rem;">
+          <h2 style="margin:0;">Manage Players</h2>
+          <span class="meta">Edit or remove syndicate members</span>
+        </div>
+        <div id="settings-players-list"></div>
+      </div>
+
+      <!-- Collapsible Add / Edit Player Dropdown (Admin only) -->
+      <details class="settings-accordion" id="player-form-card" style="display:none;">
+        <summary>
+          <span id="player-form-title">Add Player</span>
+          <span class="caret">▼</span>
+        </summary>
+        <div class="accordion-body">
+          <form id="player-form">
+            <input type="hidden" id="player-edit-id" value="" />
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+              <label class="field">
+                Name
+                <input id="player-name" type="text" placeholder="e.g. Alex" required />
+              </label>
+              <label class="field">
+                Draw Days
+                <select id="player-days">
+                  <option value="both">Wed &amp; Sat</option>
+                  <option value="wed">Wed</option>
+                  <option value="sat">Sat</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr; margin-top:0.75rem;">
+              <label class="field">
+                Start Date
+                <input id="player-joined" type="date" value="2026-01-01" />
+              </label>
+              <label class="field">
+                End Date
+                <input id="player-end" type="date" value="" />
+              </label>
+            </div>
+            <label class="field" style="margin-top:0.75rem;">
+              Player Numbers (6 numbers, 1–59)
+              <input id="player-numbers" type="text" placeholder="e.g. 4 12 23 35 41 58" />
+            </label>
+            <div class="controls" style="margin-top:0.75rem;">
+              <button id="player-save-btn" type="submit">Add Player</button>
+              <button id="player-cancel-btn" class="btn-secondary" type="button" style="display:none;">Cancel Edit</button>
+              <span id="player-feedback" class="success"></span>
+            </div>
+          </form>
+        </div>
+      </details>
+
     </section>
 
     <!-- PRIZE POT TAB -->
@@ -559,8 +628,8 @@
             <div class="stat-label">Total Winning Hits</div>
             <div id="pot-total-wins" class="stat-value">0</div>
           </div>
-          <div class="stat-box">
-            <div class="stat-label">Equal Split Per Player</div>
+          <div class="stat-box split-toggleable" id="pot-split-box" title="Tap to toggle per player / per couple">
+            <div id="pot-split-label" class="stat-label">Equal Split Per Player</div>
             <div id="pot-per-share" class="stat-value green">£0</div>
           </div>
         </div>
@@ -675,61 +744,6 @@
         </div>
       </div>
 
-      <!-- Manage Players (Admin only: Edit / Delete) -->
-      <div class="card" id="manage-players-card" style="display:none;">
-        <div class="row-head" style="margin-bottom:0.5rem;">
-          <h2 style="margin:0;">Manage Players</h2>
-          <span class="meta">Edit or remove syndicate members</span>
-        </div>
-        <div id="settings-players-list"></div>
-      </div>
-
-      <!-- Collapsible Add / Edit Player Dropdown (Admin only) -->
-      <details class="settings-accordion" id="player-form-card" style="display:none;">
-        <summary>
-          <span id="player-form-title">Add Player</span>
-          <span class="caret">▼</span>
-        </summary>
-        <div class="accordion-body">
-          <form id="player-form">
-            <input type="hidden" id="player-edit-id" value="" />
-            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
-              <label class="field">
-                Name
-                <input id="player-name" type="text" placeholder="e.g. Alex" required />
-              </label>
-              <label class="field">
-                Draw Days
-                <select id="player-days">
-                  <option value="both">Wed &amp; Sat</option>
-                  <option value="wed">Wed</option>
-                  <option value="sat">Sat</option>
-                </select>
-              </label>
-            </div>
-            <div class="form-grid" style="grid-template-columns: 1fr 1fr; margin-top:0.75rem;">
-              <label class="field">
-                Start Date
-                <input id="player-joined" type="date" value="2026-01-01" />
-              </label>
-              <label class="field">
-                End Date
-                <input id="player-end" type="date" value="" />
-              </label>
-            </div>
-            <label class="field" style="margin-top:0.75rem;">
-              Player Numbers (6 numbers, 1–59)
-              <input id="player-numbers" type="text" placeholder="e.g. 4 12 23 35 41 58" />
-            </label>
-            <div class="controls" style="margin-top:0.75rem;">
-              <button id="player-save-btn" type="submit">Add Player</button>
-              <button id="player-cancel-btn" class="btn-secondary" type="button" style="display:none;">Cancel Edit</button>
-              <span id="player-feedback" class="success"></span>
-            </div>
-          </form>
-        </div>
-      </details>
-
     </section>
 
     <!-- PRIZE GUIDE PAGE (opened via Settings button) -->
@@ -790,8 +804,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.31";
-    const PAGE_UPDATED_ISO = "2026-12-31T11:08:00Z";
+    const APP_VERSION = "v1.32";
+    const PAGE_UPDATED_ISO = "2026-12-31T11:21:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -1238,7 +1252,7 @@
 
       listEl.innerHTML = activePlayers.length
         ? renderPlayerRows(activePlayers)
-        : `<div class="meta">No active players. Go to <strong>Settings → Add Player</strong> to add one.</div>`;
+        : `<div class="meta">No active players. Expand <strong>Add Player</strong> below to add one.</div>`;
 
       expiredEl.innerHTML = expiredPlayers.length
         ? renderPlayerRows(expiredPlayers)
@@ -1863,7 +1877,13 @@
       });
 
       const activePlayersCount = players.filter(p => p.active !== false).length || 1;
-      const equalSplit = totalPot / activePlayersCount;
+      const canSplitCouples = activePlayersCount >= 2 && activePlayersCount % 2 === 0;
+      if (splitMode === "couple" && !canSplitCouples) {
+        splitMode = "player";
+      }
+      const isCoupleMode = splitMode === "couple" && canSplitCouples;
+      const divisor = isCoupleMode ? (activePlayersCount / 2) : activePlayersCount;
+      const equalSplit = totalPot / divisor;
 
       document.getElementById("pot-total").textContent = jackpotCount > 0
         ? `£${totalPot.toLocaleString()} + JP`
@@ -1872,9 +1892,23 @@
       document.getElementById("pot-total-wins").textContent = totalWinningHits;
       document.getElementById("pot-per-share").textContent = `£${equalSplit.toFixed(2)}`;
 
+      const splitBox = document.getElementById("pot-split-box");
+      const splitLabel = document.getElementById("pot-split-label");
+      if (splitLabel) {
+        splitLabel.textContent = isCoupleMode ? "Equal Split Per Couple" : "Equal Split Per Player";
+      }
+      if (splitBox) {
+        splitBox.classList.toggle("split-disabled", !canSplitCouples);
+        splitBox.title = canSplitCouples
+          ? (isCoupleMode ? "Couple split active (tap for per player)" : "Tap to toggle per couple")
+          : "Couple split unavailable (player count not divisible by 2)";
+      }
+
       const potLines = [
         `Calculated across ${filtered.length} draw${filtered.length === 1 ? "" : "s"}.`,
-        `Equal split across ${activePlayersCount} active player${activePlayersCount === 1 ? "" : "s"} (regardless of Wed/Sat draw day).`
+        isCoupleMode
+          ? `Equal split across ${divisor} couple${divisor === 1 ? "" : "s"} (${activePlayersCount} active players ÷ 2, regardless of Wed/Sat draw day).`
+          : `Equal split across ${activePlayersCount} active player${activePlayersCount === 1 ? "" : "s"} (regardless of Wed/Sat draw day).`
       ];
       if (luckyDips) {
         potLines.push(`Includes ${luckyDips} pre-June 2026 Lucky Dip${luckyDips === 1 ? "" : "s"}.`);
@@ -1976,7 +2010,14 @@
       );
     }
 
+    let splitMode = "player";
     document.getElementById("pot-period").addEventListener("change", renderPrizePot);
+    document.getElementById("pot-split-box").addEventListener("click", () => {
+      const activePlayersCount = players.filter(p => p.active !== false).length || 1;
+      if (activePlayersCount < 2 || activePlayersCount % 2 !== 0) return;
+      splitMode = splitMode === "player" ? "couple" : "player";
+      renderPrizePot();
+    });
 
     /* ---- Data Loading ---- */
     async function loadData(bustCache = false) {
