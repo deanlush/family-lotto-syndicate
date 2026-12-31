@@ -150,24 +150,14 @@
       border-radius: 12px; margin-bottom: 0.75rem; overflow: hidden;
     }
     details.draw-card > summary {
-      list-style: none; cursor: pointer; padding: 0.9rem 1rem;
-      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
-      flex-wrap: wrap;
+      list-style: none; cursor: pointer; padding: 0.85rem 1rem;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: nowrap; gap: 0.45rem;
     }
     details.draw-card > summary::-webkit-details-marker { display: none; }
     details.draw-card[open] > summary {
       border-bottom: 1px solid var(--border);
       background: rgba(15, 23, 42, 0.35);
-    }
-    .draw-summary-left {
-      display: flex; flex-direction: column; gap: 0.2rem;
-    }
-    .draw-summary-right {
-      display: flex; align-items: center; gap: 0.5rem;
-    }
-    details.draw-card > summary {
-      flex-wrap: nowrap;
-      gap: 0.45rem;
     }
     .draw-summary-left {
       display: flex; flex-direction: column; gap: 0.2rem; min-width: 0;
@@ -377,9 +367,59 @@
       white-space: nowrap;
       font-size: 0.84rem;
       text-align: right;
-      min-width: 6.4rem;
+      min-width: 0;
     }
 
+    .header-actions {
+      display: flex; align-items: center; gap: 0.35rem; margin-left: auto;
+    }
+    .icon-btn {
+      background: rgba(180, 120, 20, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      border-radius: 9px;
+      width: 2.25rem; height: 2.25rem;
+      padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .icon-btn svg { width: 1.15rem; height: 1.15rem; }
+    .icon-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45);
+    }
+    @media (hover: hover) {
+      .icon-btn:hover:not(.active) {
+        background: rgba(251, 191, 36, 0.22);
+        color: #fef3c7;
+      }
+    }
+    .icon-btn.active {
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      color: #1c1305;
+      border-color: #fbbf24;
+    }
+    .tabs.tabs-two {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .year-inline-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 0.65rem; flex-wrap: nowrap;
+    }
+    .year-inline-left {
+      display: flex; align-items: center; gap: 0.5rem; min-width: 0;
+    }
+    @media (max-width: 520px) {
+      .sticky-top { padding: 0.6rem 0 0.55rem; margin-bottom: 0.75rem; }
+      header { margin-bottom: 0.45rem; }
+      h1 { font-size: 1.2rem; }
+      .tab-btn { padding: 0.45rem 0.35rem; font-size: 0.86rem; }
+      #global-year-bar { padding: 0.5rem 0.7rem !important; margin-top: 0.45rem !important; }
+      #month-select { padding: 0.32rem 0.55rem; font-size: 0.9rem; }
+      #month-total { font-size: 0.9rem; white-space: nowrap; }
+    }
     #global-year-bar {
       background: rgba(180, 120, 20, 0.14);
       border-color: rgba(245, 158, 11, 0.36);
@@ -411,23 +451,38 @@
     <div class="sticky-top">
       <header>
         <h1 id="syndicate-title">Family Lotto Syndicate</h1>
+        <div class="header-actions" role="toolbar" aria-label="Secondary menus">
+          <button class="icon-btn" type="button" data-tab="players" aria-label="Players" title="Players">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </button>
+          <button class="icon-btn" type="button" data-tab="settings" aria-label="Settings" title="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
       </header>
-      <nav class="tabs" role="tablist" aria-label="Main menu">
-        <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="results">Results</button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="pot">Prize Pot</button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="players">Players</button>
-        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="settings">Settings</button>
-      </nav>
       <!-- GLOBAL YEAR FILTER BUBBLE (part of sticky menu; shown on Results & Prize Pot) -->
-      <div class="card" id="global-year-bar" style="padding:0.65rem 0.9rem; margin:0.65rem 0 0; background:rgba(180,120,20,0.12); border-color:rgba(245,158,11,0.32);">
-        <div class="controls" style="justify-content:space-between;">
-          <div class="controls" style="gap:0.55rem;">
+      <div class="card" id="global-year-bar" style="padding:0.65rem 0.9rem; margin:0.65rem 0 0;">
+        <div class="year-inline-row">
+          <div class="year-inline-left">
             <label for="month-select" style="font-weight:600;">Year:</label>
             <select id="month-select"></select>
           </div>
           <span id="month-total" class="prize"></span>
         </div>
       </div>
+      <!-- RESULTS & PRIZE POT BUBBLE (swipeable between these two) -->
+      <nav class="tabs tabs-two" role="tablist" aria-label="Results and Prize Pot" style="margin-top:0.55rem;">
+        <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="results">Results</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="pot">Prize Pot</button>
+      </nav>
     </div>
 
     <!-- RESULTS TAB (grouped by month; click any draw to expand matches & highlighted numbers) -->
@@ -705,8 +760,8 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.28";
-    const PAGE_UPDATED_ISO = "2026-12-30T12:03:00Z";
+    const APP_VERSION = "v1.29";
+    const PAGE_UPDATED_ISO = "2026-12-31T10:47:00Z";
     const TWO_ROUND_START = "2026-06-10";
     const FIXED_2018_START = "2018-11-21";
 
@@ -769,16 +824,27 @@
         b.setAttribute("aria-selected", String(isActive));
         if (document.activeElement === b) b.blur();
       });
+      document.querySelectorAll(".icon-btn").forEach(b => {
+        const isActive = b.dataset.tab === target;
+        b.classList.toggle("active", isActive);
+        b.setAttribute("aria-pressed", String(isActive));
+        if (document.activeElement === b) b.blur();
+      });
       document.querySelectorAll(".tab-panel").forEach(panel => {
         panel.classList.toggle("active", panel.id === `tab-${target}`);
       });
+      const isResultsOrPot = (target === "results" || target === "pot");
       const yearBar = document.getElementById("global-year-bar");
       if (yearBar) {
-        yearBar.style.display = (target === "results" || target === "pot") ? "block" : "none";
+        yearBar.style.display = isResultsOrPot ? "block" : "none";
+      }
+      const navBubble = document.querySelector(".tabs.tabs-two");
+      if (navBubble) {
+        navBubble.style.display = isResultsOrPot ? "grid" : "none";
       }
     }
 
-    document.querySelectorAll(".tab-btn").forEach(btn => {
+    document.querySelectorAll(".tab-btn, .icon-btn").forEach(btn => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
     document.getElementById("open-prizes-btn").addEventListener("click", () => switchTab("prizes"));
@@ -1661,29 +1727,6 @@
     function renderMonthDraws(ym) {
       const container = document.getElementById("month-draws-list");
       renderFullYearSummary(container, ym);
-      return;
-      const monthDraws = draws.filter(d => (d.date || "").startsWith(ym));
-      const dc = document.getElementById("month-draw-count"); if (dc) dc.textContent = "";
-
-      let monthCash = 0;
-      let monthJackpot = false;
-      monthDraws.forEach(draw => {
-        const rounds = Array.isArray(draw.rounds) ? draw.rounds : [];
-        const lines = getActiveLines(draw.date);
-        lines.forEach(line => {
-          rounds.forEach(r => {
-            const res = evalRound(line.main, r, draw.date, draw);
-            if (res.isWin) {
-              if (res.label === "Jackpot!") monthJackpot = true;
-              else monthCash += res.prize;
-            }
-          });
-        });
-      });
-
-      container.innerHTML = buildDrawsHtml(monthDraws);
-      document.getElementById("month-total").textContent =
-        monthJackpot ? "Month total: Jackpot!" : `Month total: £${monthCash.toLocaleString()}`;
     }
 
     /* ---- Prize Pot Tab Rendering (Years only) ---- */
@@ -1979,7 +2022,7 @@
   
     // Swipe left/right to navigate between main tabs
     (function enableTabSwipe() {
-      const tabOrder = ["results", "pot", "players", "settings"];
+      const tabOrder = ["results", "pot"];
       let startX = 0, startY = 0, tracking = false;
 
       document.addEventListener("touchstart", (e) => {
